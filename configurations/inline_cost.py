@@ -9,8 +9,6 @@ VARIANTS = ["TPDE", "TPDE inline 10", "TPDE inline 20", "TPDE inline 50", "TPDE 
 
 BASELINE = "TPDE"
 
-OPTIMIZATION = "Optimization"
-
 
 def get_config():
     return [
@@ -21,9 +19,8 @@ def get_config():
 
 def evaluate(results):
     runtime, self_profile = results
-    optimization = self_perf_results(self_profile, OPTIMIZATION)[0]
-    for plot_name, absolute in [("inline_costs_heatmap", False), ("inline_costs_with_abs_heatmap", True)]:
-        generate_compile_runtime_heatmap(plot_name, f"Optimization time and runtime relative to {BASELINE}",
-                                         [optimization], [runtime], [""], runtime_benchmark_groups(),
-                                         relative=BASELINE, prefix=RT_PREFIX, compile_label="Optimization time",
-                                         absolute_baseline=absolute)
+    optimization = self_perf_results(self_profile, "Optimization")[0]
+
+    generate_compile_runtime_heatmap("inline_costs_heatmap", f"Optimization time and runtime relative to {BASELINE}",
+                                     [optimization], [runtime], [""], runtime_benchmark_groups(),
+                                     relative=BASELINE, prefix=RT_PREFIX, compile_label="Optimization time")
