@@ -358,7 +358,7 @@ def generate_distribution_plot_self_perf(plot_name, title, results, runs, phase,
 
 
 def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=None, extra=None, extra_title=None,
-                     row_groups=None, shared_runs=()):
+                     row_groups=None, shared_runs=(), absolute=None, absolute_title=None, absolute_shared=()):
     """Every benchmark (rows) with every run and backend (columns), sorted by the mean change over all columns. Missing
     cells are benchmarks a backend failed on, backends without any result in a run get no column. limits is the
     (low, high) ratio of the color scale, beyond which the colors saturate, by default symmetric around the baseline at
@@ -366,6 +366,10 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
 
     extra are additional columns {label: {benchmark: share}} with shares between 0 and 1, shown in % at the end of each
     row with their own color scale, under extra_title.
+
+    absolute are additional columns {label: {benchmark: ms}} at the start of each row, e.g. the times of the baseline,
+    under absolute_title. Their colors are on a log scale of their own per column, without a color bar, the cells show
+    the times. The columns named in absolute_shared are shared by the rows of a group, like shared_runs.
 
     row_groups {row: group} keeps the rows of a group together and names the group left of them: the groups are sorted
     by the mean change of their rows, the rows within a group by their own. The runs named in shared_runs have the same
@@ -460,6 +464,22 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
         shares = pd.DataFrame({label: pd.Series(values, dtype=float) for label, values in extra.items()})
         shares = shares.reindex(index=table.index, columns=list(extra))
         shares.loc[AVERAGE_ROW] = shares.iloc[1:].mean()
+    if absolute:
+        times = pd.DataFrame({label: pd.Series(values, dtype=float) for label, values in absolute.items()})
+        times = np.log10(times.where(times > 0).reindex(index=table.index, columns=list(absolute)))
+        # The geometric mean like the other columns, in the shared columns over the groups
+        times.loc[AVERAGE_ROW] = times.iloc[1:].mean()
+        for label in absolute_shared:
+            times.loc[AVERAGE_ROW, label] = np.nanmean([times[label].iloc[start:start + count].mean()
+                                                        for _, start, count in group_spans])
+        times_annot = times.map(lambda v: "" if np.isnan(v) else milliseconds(10 ** v))
+        # Each column scaled to 0..1 for its own colors
+        span = (times.max() - times.min()).replace(0, 1)
+        times_colors = (times - times.min()) / span
+        merged_times = [(label, start, count) for label in absolute_shared if label in absolute
+                        for _, start, count in group_spans if count > 1]
+        for label, start, count in merged_times:
+            times_annot.iloc[start:start + count, list(absolute).index(label)] = ""
 
     def render(name, compact):
         """The heatmap, or with compact only the colors: no values, no row labels, small cells."""
@@ -474,23 +494,48 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
             fontsize, line, separator = 7, 0.5, 4
         heat_width, height = cell * len(columns), row_height * len(table)
         extra_width = cell * len(extra) + HEATMAP_EXTRA_GAP if extra else 0
-        width = heat_width + extra_width + HEATMAP_CBAR_GAP + HEATMAP_CBAR_WIDTH
+        absolute_width = cell * len(absolute) + HEATMAP_EXTRA_GAP if absolute else 0
+        width = absolute_width + heat_width + extra_width + HEATMAP_CBAR_GAP + HEATMAP_CBAR_WIDTH
         fig = plt.figure(figsize=(width, height))
-        ax = fig.add_axes((0, 0, heat_width / width, 1))
+        ax = fig.add_axes((absolute_width / width, 0, heat_width / width, 1))
+        # The axes with the row labels, the leftmost one
+        label_ax = ax
+        if absolute:
+            label_ax = fig.add_axes((0, 0, (absolute_width - HEATMAP_EXTRA_GAP) / width, 1))
         if extra:
-            extra_ax = fig.add_axes(((heat_width + HEATMAP_EXTRA_GAP) / width, 0,
+            extra_ax = fig.add_axes(((absolute_width + heat_width + HEATMAP_EXTRA_GAP) / width, 0,
                                      (extra_width - HEATMAP_EXTRA_GAP) / width, 1))
         cbar_height = 0.5 if len(table) > 15 and not extra and not compact else 1
         cbar_ax = fig.add_axes((1 - HEATMAP_CBAR_WIDTH / width, (1 - cbar_height) / 2, HEATMAP_CBAR_WIDTH / width,
                                 cbar_height))
         sns.heatmap(table, annot=False if compact else annot, fmt="", annot_kws={"fontsize": 6}, linewidths=line,
-                    linecolor=SURFACE, ax=ax, cbar_ax=cbar_ax, cbar_kws=cbar_kws, xticklabels=True, yticklabels=not compact,
-                    **style)
+                    linecolor=SURFACE, ax=ax, cbar_ax=cbar_ax, cbar_kws=cbar_kws, xticklabels=True,
+                    yticklabels=not compact and not absolute, **style)
+        if absolute:
+            sns.heatmap(times_colors, annot=False if compact else times_annot, fmt="", annot_kws={"fontsize": 6},
+                        linewidths=line, linecolor=SURFACE, cmap=SEQUENTIAL, vmin=0, vmax=1, cbar=False,
+                        xticklabels=True, yticklabels=not compact, ax=label_ax)
+            label_ax.set_ylabel("")
+            label_ax.set_xlabel("")
+            label_ax.grid(False)
+            label_ax.axhline(1, color=SURFACE, linewidth=separator)
+            absolute_mesh = label_ax.collections[0]
+            for label, start, count in merged_times:
+                value = times_colors[label].iloc[start]
+                if np.isnan(value):
+                    continue
+                color = absolute_mesh.cmap(absolute_mesh.norm(value))
+                x = list(absolute).index(label)
+                label_ax.add_patch(Rectangle((x, start), 1, count, facecolor=color, edgecolor=SURFACE, linewidth=line))
+                if not compact:
+                    text = ".15" if sns.utils.relative_luminance(color) > 0.408 else "w"
+                    label_ax.text(x + 0.5, start + count / 2, milliseconds(10 ** times[label].iloc[start]),
+                                  ha="center", va="center", fontsize=6, color=text)
         cbar_ax.tick_params(labelsize=fontsize)
         cbar_ax.yaxis.label.set_fontsize(fontsize + 1)
         ax.set_ylabel("")
         ax.set_xlabel("")
-        ax.tick_params(axis="y", labelsize=7)
+        label_ax.tick_params(axis="y", labelsize=7)
         ax.tick_params(axis="x", labelsize=fontsize)
         ax.grid(False)
         # One cell per group for the shared runs, over the cells of its rows, with the color of the value
@@ -507,11 +552,12 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
         # The average row is set apart from the others, its label in bold, in the compact version the only row label
         ax.axhline(1, color=SURFACE, linewidth=separator)
         if compact:
-            ax.annotate(AVERAGE_ROW, xy=(0, 0.5), xycoords=("axes fraction", "data"), xytext=(-8 if row_groups else -4, 0),
+            label_ax.annotate(AVERAGE_ROW, xy=(0, 0.5), xycoords=("axes fraction", "data"),
+                              xytext=(-8 if row_groups else -4, 0),
                         textcoords="offset points", ha="right", va="center", fontsize=fontsize + 1, color=TEXT,
                         fontweight="bold", annotation_clip=False)
         else:
-            ax.get_yticklabels()[0].set_fontweight("bold")
+            label_ax.get_yticklabels()[0].set_fontweight("bold")
         # The name of each group left of the row labels, with a bracket over its rows. A group with a single row of
         # the same name needs none, unless the row labels are left out.
         if row_groups:
@@ -520,16 +566,16 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
             else:
                 renderer = fig.canvas.get_renderer()
                 offset = max(label.get_window_extent(renderer).width
-                             for label in ax.get_yticklabels()) * 72 / fig.dpi + 10
-            to_left = blended_transform_factory(ax.transAxes, ax.transData) + ScaledTranslation(-offset / 72, 0,
+                             for label in label_ax.get_yticklabels()) * 72 / fig.dpi + 10
+            to_left = blended_transform_factory(label_ax.transAxes, label_ax.transData) + ScaledTranslation(-offset / 72, 0,
                                                                                                 fig.dpi_scale_trans)
             for group, start, count in group_spans:
                 if count == 1 and table.index[start] == group and not compact:
                     continue
                 inset = 0.2 if count > 1 or not compact else 0.1
-                ax.plot([0, 0], [start + inset, start + count - inset], color=TEXT_SECONDARY, linewidth=0.8,
+                label_ax.plot([0, 0], [start + inset, start + count - inset], color=TEXT_SECONDARY, linewidth=0.8,
                         transform=to_left, clip_on=False)
-                ax.annotate(group, xy=(0, start + count / 2), xycoords=to_left, xytext=(-4, 0),
+                label_ax.annotate(group, xy=(0, start + count / 2), xycoords=to_left, xytext=(-4, 0),
                             textcoords="offset points", ha="right", va="center", fontsize=fontsize + 1, color=TEXT,
                             annotation_clip=False)
         # Labels of the columns at the top, right above the average row: rotated, vertical in the narrow compact cells
@@ -551,11 +597,17 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
             extra_ax.set_xticklabels(list(extra), **rotation)
             extra_ax.axhline(1, color=SURFACE, linewidth=separator)
             extra_ax.grid(False)
+        if absolute:
+            label_ax.xaxis.tick_top()
+            label_ax.tick_params(axis="x", labelsize=fontsize)
+            label_ax.set_xticks(np.arange(len(absolute)) + 0.5)
+            label_ax.set_xticklabels(list(absolute), **rotation)
         # Points from the top of the cells to the top of the column labels, the run names, the extra title and the
         # title go above
         renderer = fig.canvas.get_renderer()
         labels_top = (max(label.get_window_extent(renderer).y1
-                          for axes in ([ax, extra_ax] if extra else [ax]) for label in axes.get_xticklabels())
+                          for axes in [ax] + ([extra_ax] if extra else []) + ([label_ax] if absolute else [])
+                          for label in axes.get_xticklabels())
                       - ax.get_window_extent(renderer).y1) * 72 / fig.dpi
 
         def header(axes, text, x):
@@ -589,6 +641,12 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
                 text = text.replace(" (", "\n(") if " (" in text else text.replace(" ", "\n")
             header(extra_ax, text, len(extra) / 2)
             lines = max(lines, text.count("\n") + 1)
+        if absolute and absolute_title:
+            text = absolute_title
+            if text_width(text, fontsize + 1) > cell * len(absolute) - 0.05:
+                text = text.replace(" (", "\n(") if " (" in text else text.replace(" ", "\n")
+            header(label_ax, text, len(absolute) / 2)
+            lines = max(lines, text.count("\n") + 1)
         full_title = title + (" (change in %)" if relative else " (ms)")
         pad = 6 + 10 * lines
         if compact:
@@ -602,6 +660,15 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
         save(fig, name)
 
     render(plot_name, compact=False)
+
+
+def milliseconds(ms):
+    """A time in ms that fits a heatmap cell: with one decimal below 10 ms, in seconds from 10 s."""
+    if ms < 10:
+        return f"{ms:.1f}"
+    if ms < 10000:
+        return f"{ms:.0f}"
+    return f"{ms / 1000:.0f}s"
 
 
 def relative_to_own_baseline(pairs, baseline):
@@ -644,11 +711,11 @@ def runtime_per_group(results, groups):
     return per_group
 
 
-def compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix=""):
+def compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix="", compile_label="Compile time"):
     """The compile time and runtime of the runtime benchmarks as (results, runs, row_groups, shared_runs) for
     generate_heatmap, a compile time and a runtime run for each of the settings (names of the runs). compiletimes are
     the results of the copies of the groups, named prefix + group, runtimes the results of their benchmarks, groups
-    maps each group to its benchmarks.
+    maps each group to its benchmarks. compile_label names the compile time runs.
 
     Every runtime benchmark is a row, named after the benchmark (the names are unique among all groups), row_groups
     names its group. The compile time is of the whole group, so it is the same in all rows of the group
@@ -662,7 +729,7 @@ def compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix=""):
         compiletime = strip_prefix(compiletime, prefix)
         results.append({variant: {row: series[group] for (group, _), row in rows.items() if group in series}
                         for variant, series in compiletime.items()})
-        runs.append(Wrapper(f"Compile time, {setting}" if setting else "Compile time"))
+        runs.append(Wrapper(f"{compile_label}, {setting}" if setting else compile_label))
         shared_runs.append(runs[-1].short_name())
         results.append({variant: {row: series[benchmark] for (_, benchmark), row in rows.items() if benchmark in series}
                         for variant, series in runtime.items()})
@@ -677,8 +744,15 @@ def strip_prefix(results, prefix):
 
 
 def generate_compile_runtime_heatmap(plot_name, title, compiletimes, runtimes, settings, groups, relative="LLVM",
-                                     prefix=""):
+                                     prefix="", compile_label="Compile time", absolute_baseline=False):
     """generate_heatmap with the compile time of the runtime benchmark groups next to the runtime of each of their
-    benchmarks (rows), see compile_runtime_runs."""
-    results, runs, row_groups, shared_runs = compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix)
-    generate_heatmap(plot_name, title, results, runs, relative, row_groups=row_groups, shared_runs=shared_runs)
+    benchmarks (rows), see compile_runtime_runs. With absolute_baseline, the times of the baseline itself are shown in
+    ms left of the changes, one column per run."""
+    results, runs, row_groups, shared_runs = compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix,
+                                                                  compile_label)
+    absolute = None
+    if absolute_baseline:
+        absolute = {run.short_name(): median_of_series(result[relative])
+                    for run, result in zip(runs, results) if relative in result}
+    generate_heatmap(plot_name, title, results, runs, relative, row_groups=row_groups, shared_runs=shared_runs,
+                     absolute=absolute, absolute_title=f"{relative} (ms)", absolute_shared=shared_runs)
