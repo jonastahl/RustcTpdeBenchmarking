@@ -132,7 +132,6 @@ BACKENDS = {
     **{
         f"TPDE inline {cost}": {
             "flag": f"-Zcodegen-backend={BACKEND_TPDE} -Cllvm-args=inline=yes",
-            "opt_level": 1,
             "env": {"TPDE_INLINE_COST": str(cost)},
             "ir": ["codegen_module"],
             "opt": ["TPDE_module_optimize"],
