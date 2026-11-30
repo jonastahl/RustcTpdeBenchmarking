@@ -220,7 +220,8 @@ def run_compiletime_benchmark(config, rerun=False, db="results.db", suffix="", c
                      *(["--purge"] if purge else []),
                      *(["--frontend-threads", str(threads)] if threads else []),
                      "--id", name,
-                     *[arg for setting in settings for arg in ("--cargo-config", f"profile.dev.{setting}")],
+                     *[arg for setting in [*DEV_PROFILE, *settings]
+                       for arg in ("--cargo-config", f"profile.dev.{setting}")],
                      *[arg for setting in cargo_configs for arg in ("--cargo-config", setting)],
                      *[arg for setting in SECTION_CONFIGS for arg in ("--cargo-config", setting)],
                      compiler
