@@ -1,5 +1,5 @@
 """Compile time and runtime of the same code: the runtime benchmarks of rustc-perf, whose groups are also run as
-compile-time benchmarks (src.benchmarks.RT_PREFIX), with the default number of codegen units (256) and with one."""
+compile-time benchmarks (src.benchmarks.RT_PREFIX), with the default number of codegen units (16) and with one."""
 
 from src.benchmarks import RT_PREFIX, runtime_benchmark_groups
 from src.plots import generate_compile_runtime_heatmap, relative_to_own_baseline
@@ -8,7 +8,7 @@ from src.runs import Runtime, BackendTime
 VARIANTS = ["LLVM", "LLVM O1", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE MIR2",
             "TPDE inline MIR2", "TPDE inline,promote MIR2"]
 
-# None is the default of the dev profile, 256 codegen units
+# None is the default of the dev profile, 16 codegen units
 CGUS = [None, 1]
 
 
