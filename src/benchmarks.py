@@ -115,7 +115,7 @@ DEV_PROFILE = [
     "debug=0",
     "debug-assertions=true",
     "overflow-checks=true",
-    "codegen-units=256",
+    "codegen-units=16",
 ]
 
 # All other variants are shown relative to this one

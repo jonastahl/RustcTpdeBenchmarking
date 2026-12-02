@@ -1,4 +1,4 @@
-"""Backend time with the default number of codegen units (256) relative to a single codegen unit, on different numbers
+"""Backend time with the default number of codegen units (16) relative to a single codegen unit, on different numbers
 of cores. Every backend is compared with itself with one codegen unit on the same number of cores, so that the cells
 show what splitting into codegen units gains (or costs) for that backend."""
 from src.plots import Wrapper, generate_heatmap, relative_to_own_baseline
@@ -10,7 +10,7 @@ VARIANTS = ["LLVM", "LLVM O1", "TPDE", "TPDE inline", "TPDE inline,promote"]
 # 32 is all physical cores of the benchmark machine, see compiletime_compare
 CORES = [32, 2, 1]
 
-# None is the default of the dev profile, 256 codegen units
+# None is the default of the dev profile, 16 codegen units
 CGU = None
 BASELINE_CGU = 1
 BASELINE = "1 Cgu"
@@ -32,6 +32,6 @@ def evaluate(results):
         heatmap_runs.append(Wrapper(f"{cores} Core" if cores == 1 else f"{cores} Cores"))
 
     generate_heatmap("cgu_compare_backend_heatmap",
-                     "Backend time with 256 Cgus relative to 1 Cgu of the same backend",
+                     "Backend time with 16 Cgus relative to 1 Cgu of the same backend",
                      heatmap_results, heatmap_runs,
                      relative=BASELINE)
