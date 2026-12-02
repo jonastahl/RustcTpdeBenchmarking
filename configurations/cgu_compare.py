@@ -11,9 +11,9 @@ VARIANTS = ["LLVM", "LLVM O1", "TPDE", "TPDE inline", "TPDE inline,promote"]
 CORES = [32, 2, 1]
 
 # None is the default of the dev profile, 16 codegen units
-CGU = None
-BASELINE_CGU = 1
-BASELINE = "1 Cgu"
+CGU = 1
+BASELINE_CGU = None
+BASELINE = "16 Cgu"
 
 
 def get_config():
@@ -32,6 +32,6 @@ def evaluate(results):
         heatmap_runs.append(Wrapper(f"{cores} Core" if cores == 1 else f"{cores} Cores"))
 
     generate_heatmap("cgu_compare_backend_heatmap",
-                     "Backend time with 16 Cgus relative to 1 Cgu of the same backend",
+                     "Backend time with 1 Cgu relative to 16 Cgus of the same backend",
                      heatmap_results, heatmap_runs,
                      relative=BASELINE)

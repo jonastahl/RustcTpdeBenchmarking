@@ -5,8 +5,7 @@ from src.plots import backend_shares, generate_heatmap
 from src.runs import CompileTime, BackendTime
 
 # The custom rustc builds are compared in custom_compare
-VARIANTS = ["LLVM", "LLVM O1", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE MIR2", "TPDE inline MIR2",
-            "TPDE inline,promote MIR2"]
+VARIANTS = ["LLVM", "LLVM O1", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote"]
 
 # 32 is all physical cores of the benchmark machine. The cores 0..31 being distinct physical cores (no hyperthreading
 # siblings) depends on the CPU numbering, check with `lscpu -e`.
