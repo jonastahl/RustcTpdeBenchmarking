@@ -1,4 +1,5 @@
 .idea
+.mcp.json
 .venv
 tmp/
 llvm/
@@ -6,7 +7,12 @@ llvm/
 *.svg
 chrome-profile-tpde.json
 *.pyc
+**.tex
+
+*.sh
 
 llvm_passes
 variants/generated/
 results
+profiler
+examples
