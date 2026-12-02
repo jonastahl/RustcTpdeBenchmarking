@@ -79,7 +79,7 @@ def main():
 
         profile, = profiles(prof_dir)
         # crox always writes chrome_profiler.json into its cwd
-        run_task("Convert the profile to a chrome trace", ["crox", profile], cwd=prof_dir)
+        run_task("Convert the profile to a chrome trace", ["crox", "--collapse-threads", profile], cwd=prof_dir)
         shutil.move(prof_dir / "chrome_profiler.json", out_dir / OUT_FILE)
 
     # The raw profile is large, only the chrome trace is kept
