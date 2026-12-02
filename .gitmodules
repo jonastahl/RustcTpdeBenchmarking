@@ -14,3 +14,6 @@
 [submodule "rustc_codegen_cranelift"]
 	path = deps/rustc_codegen_cranelift
 	url = https://github.com/rust-lang/rustc_codegen_cranelift
+[submodule "wasmtime"]
+	path = deps/wasmtime
+	url = https://github.com/bytecodealliance/wasmtime.git

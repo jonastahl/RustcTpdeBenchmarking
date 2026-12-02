@@ -80,17 +80,18 @@ def build_rustc_stage1():
 
 
 def update_modules():
-    run_task("Loading all submodules",
-             ["git", "submodule", "update", "--init", "--remote"])
+    run_task("Loading own submodules",
+             ["git", "submodule", "update", "--init", "--remote", "--",
+                        "deps/rust", "deps/RustcTpde", "deps/rustc_codegen_llvm_tpde"])
 
     for dep in ["deps/RustcTpde", "deps/rustc_codegen_llvm_tpde"]:
-        run_task(f"Loading submodules of {dep}",
-                 ["git", "submodule", "update", "--init", "--recursive"],
-                 cwd=dep)
+        run_task(f"Loading submodules of {dep}", ["git", "submodule", "update", "--init", "--recursive"], cwd=dep)
+
+    run_task("Initializing other submodules",
+             ["git", "submodule", "update", "--init", "--", "deps/rustc-perf", "deps/wasmtime"])
 
     run_task("Loading tpde backend of rustc",
-             ["git", "submodule", "update", "--init", "--recursive", "compiler/rustc_codegen_tpde"],
-             cwd="deps/rust")
+             ["git", "submodule", "update", "--init", "--recursive", "compiler/rustc_codegen_tpde"], cwd="deps/rust")
 
 def build_tpde_lib():
     # Building backend
