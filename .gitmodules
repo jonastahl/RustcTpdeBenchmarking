@@ -14,3 +14,6 @@
 [submodule "wasmtime"]
 	path = deps/wasmtime
 	url = https://github.com/bytecodealliance/wasmtime.git
+[submodule "sightglass"]
+	path = deps/sightglass
+	url = https://github.com/bytecodealliance/sightglass

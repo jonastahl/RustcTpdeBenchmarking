@@ -88,7 +88,7 @@ def update_modules():
         run_task(f"Loading submodules of {dep}", ["git", "submodule", "update", "--init", "--recursive"], cwd=dep)
 
     run_task("Initializing other submodules",
-             ["git", "submodule", "update", "--init", "--", "deps/rustc-perf", "deps/wasmtime"])
+             ["git", "submodule", "update", "--init", "--", "deps/rustc-perf", "deps/wasmtime", "deps/sightglass"])
 
     run_task("Loading tpde backend of rustc",
              ["git", "submodule", "update", "--init", "--recursive", "compiler/rustc_codegen_tpde"], cwd="deps/rust")
