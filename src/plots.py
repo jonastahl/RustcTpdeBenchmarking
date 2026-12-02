@@ -359,7 +359,7 @@ def generate_distribution_plot_self_perf(plot_name, title, results, runs, phase,
 
 def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=None, extra=None, extra_title=None,
                      row_groups=None, shared_runs=(), absolute=None, absolute_title=None, absolute_shared=()):
-    """Every benchmark (rows) with every run and backend (columns), sorted by the mean change over all columns. Missing
+    """Every benchmark (rows) with every run and backend (columns), sorted alphabetically (ignoring case). Missing
     cells are benchmarks a backend failed on, backends without any result in a run get no column. limits is the
     (low, high) ratio of the color scale, beyond which the colors saturate, by default symmetric around the baseline at
     the 98th percentile of the changes.
@@ -371,8 +371,8 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
     under absolute_title. Their colors are on a log scale of their own per column, without a color bar, the cells show
     the times. The columns named in absolute_shared are shared by the rows of a group, like shared_runs.
 
-    row_groups {row: group} keeps the rows of a group together and names the group left of them: the groups are sorted
-    by the mean change of their rows, the rows within a group by their own. The runs named in shared_runs have the same
+    row_groups {row: group} keeps the rows of a group together and names the group left of them: the groups and the
+    rows within a group are sorted alphabetically. The runs named in shared_runs have the same
     value in every row of a group, which is drawn as one cell spanning the rows of the group.
 
     The columns are named above the cells, the first row is the average of each column: the geometric mean of the
@@ -400,13 +400,10 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
     else:
         df["Value"] = np.log10(df["Time (ms)"])
     table = df.pivot_table(index="Benchmark", columns="Column", values="Value").reindex(columns=columns)
-    means = table.mean(axis=1).fillna(math.inf)
-    if row_groups:
-        group_of = {row: row_groups.get(row, row) for row in table.index}
-        group_means = means.groupby(group_of).mean()
-        table = table.loc[sorted(table.index, key=lambda row: (group_means[group_of[row]], group_of[row], means[row]))]
-    else:
-        table = table.loc[means.sort_values().index]
+    # Alphabetically, ignoring case (ties by the exact name, so the order is deterministic), with row groups by the
+    # name of the group first
+    group_of = {row: row_groups.get(row, row) if row_groups else "" for row in table.index}
+    table = table.loc[sorted(table.index, key=lambda row: (group_of[row].lower(), group_of[row], row.lower(), row))]
 
     # The rows of each group as (group, first row index, number of rows), in the order of the table
     group_spans = []
