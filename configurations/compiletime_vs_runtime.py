@@ -2,7 +2,7 @@
 compile-time benchmarks (src.benchmarks.RT_PREFIX), with the default number of codegen units (256) and with one."""
 
 from src.benchmarks import RT_PREFIX, runtime_benchmark_groups
-from src.plots import generate_compile_runtime_heatmap
+from src.plots import generate_compile_runtime_heatmap, relative_to_own_baseline
 from src.runs import Runtime, BackendTime
 
 VARIANTS = ["LLVM", "LLVM O1", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE MIR2",
@@ -21,13 +21,21 @@ def get_config():
 
 def evaluate(results):
     runs = get_config()
-    compiletimes, runtimes = results[:len(CGUS)], results[len(CGUS):]
-    settings = [run.short_name() for run in runs[len(CGUS):]]
+    (default_compile, one_compile), (default_runtime, one_runtime) = results[:len(CGUS)], results[len(CGUS):]
+    default, one = [run.short_name() for run in runs[len(CGUS):]]
 
     generate_compile_runtime_heatmap("compiletime_vs_runtime_heatmap",
-                                     "Backend compile time and runtime relative to LLVM -O0",
-                                     compiletimes, runtimes, settings, runtime_benchmark_groups(), prefix=RT_PREFIX)
-    for setting, compiletime, runtime in zip(settings, compiletimes, runtimes):
-        generate_compile_runtime_heatmap(f"compiletime_vs_runtime_cgu{setting.split()[0]}_heatmap",
-                                         f"Backend compile time and runtime relative to LLVM -O0, {setting}",
-                                         [compiletime], [runtime], [""], runtime_benchmark_groups(), prefix=RT_PREFIX)
+                                     f"Backend compile time and runtime relative to LLVM -O0, {default}",
+                                     [default_compile], [default_runtime], [""], runtime_benchmark_groups(),
+                                     prefix=RT_PREFIX)
+
+    # Every variant with one codegen unit relative to itself with the default, for every benchmark
+    def relative_to_default(results, defaults):
+        return relative_to_own_baseline({variant: (series, defaults[variant]) for variant, series in results.items()
+                                         if variant in defaults}, default)
+
+    generate_compile_runtime_heatmap("compiletime_vs_runtime_cgu1_heatmap",
+                                     f"Backend compile time and runtime with {one} relative to {default}",
+                                     [relative_to_default(one_compile, default_compile)],
+                                     [relative_to_default(one_runtime, default_runtime)], [""],
+                                     runtime_benchmark_groups(), relative=default, prefix=RT_PREFIX)
