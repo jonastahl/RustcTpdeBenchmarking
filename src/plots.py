@@ -6,6 +6,8 @@ from pathlib import Path
 
 import matplotlib
 
+from src.config import LLVM_PASS_BACKENDS
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
@@ -17,8 +19,6 @@ from matplotlib.patches import Rectangle
 from matplotlib.textpath import TextPath
 from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullLocator
 from matplotlib.transforms import ScaledTranslation, blended_transform_factory
-
-from src.benchmarks import LLVM_PASS_VARIANTS
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
@@ -32,7 +32,7 @@ NEUTRAL = "#8a8984"
 VARIANT_ORDER = ["LLVM", "LLVM O1", "LLVM O2", "LLVM O3", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote",
                  "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
                  "TPDE inline 10", "TPDE inline 20", "TPDE inline 50", "TPDE inline 100", "TPDE inline 500",
-                 "TPDE LLVM", *LLVM_PASS_VARIANTS]
+                 "TPDE LLVM", *LLVM_PASS_BACKENDS]
 VARIANT_COLORS = {
     "LLVM": "#e34948",
     "LLVM O1": "#2a78d6",
@@ -142,7 +142,7 @@ class Wrapper:
     def name(self):
         return self._name
 
-    def short_name(self):
+    def display_name(self):
         return self._name
 
 DIVERGING = LinearSegmentedColormap.from_list("diverging", ["#2a78d6", "#f0efec", "#e34948"])
@@ -187,7 +187,7 @@ def benchmark_frame(results, runs, relative="LLVM"):
             for benchmark, ms in series.items():
                 if ms <= 0:
                     continue
-                row = {"Run": run.short_name(), "Backend": backend, "Benchmark": benchmark, "Time (ms)": ms}
+                row = {"Run": run.display_name(), "Backend": backend, "Benchmark": benchmark, "Time (ms)": ms}
                 if relative:
                     if baseline is None or baseline.get(benchmark, 0) <= 0:
                         continue
@@ -294,7 +294,7 @@ def generate_distribution_plot(plot_name, title, results, runs, relative="LLVM")
     df = benchmark_frame(results, runs, relative)
     value = "Ratio" if relative else "Time (ms)"
     backends = ordered(set(df["Backend"]))
-    run_names = [run.short_name() for run in runs]
+    run_names = [run.display_name() for run in runs]
 
     fig, axes = panels(len(run_names))
     means = {}
@@ -385,7 +385,7 @@ def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=No
         print(f"Heatmap {plot_name}: no results, skipped")
         return
     backends = ordered(set(df["Backend"]))
-    run_names = [run.short_name() for run in runs]
+    run_names = [run.display_name() for run in runs]
     multi = len(run_names) > 1
 
     df["Column"] = [f"{run}\n{backend}" if multi else backend for run, backend in zip(df["Run"], df["Backend"])]
@@ -727,7 +727,7 @@ def compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix="", co
         results.append({variant: {row: series[group] for (group, _), row in rows.items() if group in series}
                         for variant, series in compiletime.items()})
         runs.append(Wrapper(f"{compile_label}, {setting}" if setting else compile_label))
-        shared_runs.append(runs[-1].short_name())
+        shared_runs.append(runs[-1].display_name())
         results.append({variant: {row: series[benchmark] for (_, benchmark), row in rows.items() if benchmark in series}
                         for variant, series in runtime.items()})
         runs.append(Wrapper(f"Runtime, {setting}" if setting else "Runtime"))
@@ -749,7 +749,7 @@ def generate_compile_runtime_heatmap(plot_name, title, compiletimes, runtimes, s
                                                                   compile_label)
     absolute = None
     if absolute_baseline:
-        absolute = {run.short_name(): median_of_series(result[relative])
+        absolute = {run.display_name(): median_of_series(result[relative])
                     for run, result in zip(runs, results) if relative in result}
     generate_heatmap(plot_name, title, results, runs, relative, row_groups=row_groups, shared_runs=shared_runs,
                      absolute=absolute, absolute_title=f"{relative} (ms)", absolute_shared=shared_runs)

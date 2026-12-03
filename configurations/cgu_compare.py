@@ -1,27 +1,24 @@
-"""Backend time with the default number of codegen units (16) relative to a single codegen unit, on different numbers
-of cores. Every backend is compared with itself with one codegen unit on the same number of cores, so that the cells
-show what splitting into codegen units gains (or costs) for that backend."""
 from src.plots import Wrapper, generate_heatmap, relative_to_own_baseline
 from src.runs import BackendTime
 
-# A subset of the variants of compiletime_compare, whose runs with the default number of codegen units are reused
-VARIANTS = ["LLVM", "LLVM O1", "TPDE", "TPDE inline", "TPDE inline,promote"]
+BACKENDS = ("LLVM", "LLVM O1", "TPDE", "TPDE inline", "TPDE inline,promote")
 
-# 32 is all physical cores of the benchmark machine, see compiletime_compare
 CORES = [32, 2, 1]
 
 # None is the default of the dev profile, 16 codegen units
 CGU = 1
-BASELINE_CGU = None
+BASELINE_CGU = 16
 BASELINE = "16 Cgu"
 
 
-def get_config():
-    return [BackendTime(VARIANTS, cgu=cgu, cores=cores) for cores in CORES for cgu in (CGU, BASELINE_CGU)]
+def get_runs():
+    for cores in CORES:
+        for cgu in (CGU, BASELINE_CGU):
+            yield BackendTime(BACKENDS, cgu=cgu, cores=cores)
 
 
 def evaluate(results):
-    runs = get_config()
+    runs = list(get_runs())
     by_settings = {(run.cores, run.cgu): result for run, result in zip(runs, results)}
 
     heatmap_results, heatmap_runs = [], []

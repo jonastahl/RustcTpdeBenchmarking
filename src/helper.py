@@ -3,32 +3,36 @@ import shutil
 import statistics
 import subprocess
 import sys
+from pathlib import Path
 from typing import Dict, List
 
 # Ensure that the right cargo is used
 env = os.environ.copy()
-cargo_bin = os.path.expanduser("~/.cargo/bin")
+cargo_bin = Path("~/.cargo/bin").expanduser()
+
+TMP_DIR = Path(__file__).resolve().parent.parent / "tmp"
+os.makedirs(TMP_DIR, exist_ok=True)
+
 env["PATH"] = f"{cargo_bin}{os.pathsep}{env.get('PATH', '')}"
 env["CARGO_PROFILE_DEV_DEBUG"] = "0"
 env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
+env["TMPDIR"] = str(TMP_DIR)
 
-TMP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tmp")
-os.makedirs(TMP_DIR, exist_ok=True)
-env["TMPDIR"] = TMP_DIR
+# ANSI escape codes for terminal colors and actions
+YELLOW = '\033[93m'
+GREEN = '\033[92m'
+RED = '\033[91m'
+RESET = '\033[0m'
+CLEAR_LINE = '\033[K'
 
-def run_task(description, command, cwd=".", print_result=False, allow_failure=False, extra_env=None, on_line=None):
-    """on_line is called with every line of the output as soon as it is printed."""
-    # ANSI escape codes for terminal colors and actions
-    YELLOW = '\033[93m'
-    GREEN = '\033[92m'
-    RED = '\033[91m'
-    RESET = '\033[0m'
-    CLEAR_LINE = '\033[K'
-
-    # 1. Print initial yellow loading state
+def run_task(description: str,
+             command: list[str],
+             cwd=Path("."),
+             allow_failure=False,
+             extra_env=None,
+             on_line=None): # called after every line with the lines content, allows us to execute an action after tests
     print(f"[{YELLOW}⋯{RESET}] {description}", end="", flush=True)
 
-    # 2. Run the command using Popen to stream output live
     process = subprocess.Popen(
         command,
         cwd=cwd,
@@ -38,37 +42,30 @@ def run_task(description, command, cwd=".", print_result=False, allow_failure=Fa
         env={**env, **(extra_env or {})}
     )
 
+    # Read output live and show currentl ine
     full_output = []
-
-    # Calculate visible length of "[⋯] description > " to avoid line-wrap calculations
     visible_prefix_len = 4 + len(description) + 3
-
-    # 3. Read output live and overwrite the end of the line
     for line in iter(process.stdout.readline, ''):
         full_output.append(line)
         if on_line:
             on_line(line)
 
         clean_line = line.strip().replace('\t', ' ')
-        columns, _ = shutil.get_terminal_size()
 
-        # Determine how much space is left on the terminal line
+        columns, _ = shutil.get_terminal_size()
         available_space = max(0, columns - visible_prefix_len)
         truncated_line = clean_line[:available_space]
 
-        # \r goes to start, CLEAR_LINE wipes the row, then we print the new frame
+        # Overwrite with updated state
         sys.stdout.write(f"\r{CLEAR_LINE}[{YELLOW}⋯{RESET}] {description} > {truncated_line}")
         sys.stdout.flush()
 
     process.wait()
 
-    # 4. Handle success or failure
     if process.returncode == 0:
         # Overwrite with green success message
         print(f"\r{CLEAR_LINE}[{GREEN}✔{RESET}] {description}")
         output = "".join(full_output).strip()
-        if print_result:
-            print(output)
         return output
     else:
         # Overwrite with red failure message and dump the full captured log
@@ -76,67 +73,69 @@ def run_task(description, command, cwd=".", print_result=False, allow_failure=Fa
         print("".join(full_output).strip())
         if not allow_failure:
             sys.exit(1)
-        # Partial results (e.g. benchmarks a backend does support) are still usable
+        # Continues in case we wanna tolerate this failure
         print(f"\n[{YELLOW}!{RESET}] Continuing despite failure of: {description}")
         return None
 
 def format_value(value, stdev=None, unit=" ms", signed=False):
-    """Formats a value with one decimal (and an explicit sign if signed), followed by its standard deviation if given."""
     text = f"{value:+.1f}{unit}" if signed else f"{value:.1f}{unit}"
     return text if stdev is None else f"{text} ± {stdev:.1f}{unit}"
 
 def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline = None, transpose = False):
-    """Prints one column per key of table, reducing the samples (in seconds) of every cell to their median and standard
-    deviation. The baseline column comes first and is the only one with absolute values. All other columns show the
-    change of their median relative to the median of the baseline in the same row (1.1 * baseline -> +10.0%) and their
-    standard deviation in percent of the baseline median. Where the baseline median is 0, there is no relative change,
-    so the absolute difference is shown instead.
+    """Prints a table with the first line as a baseline and others relative to this baseline.
+    Baseline default is the first column.
+    If there are multiple values given, it calculates the median and the stdev
+    Shows an average for every column in the bottom."""
 
-    The average row is the mean of the medians for the baseline and the geometric mean of the relative medians for all
-    other columns, so the latter only considers the rows both columns have results for.
-
-    With transpose, the keys of table are the rows and the average is the last column instead."""
-    # Without results of the baseline, everything is shown relative to the first column instead
     if baseline is not None and baseline not in table and table:
         baseline = next(iter(table))
+
+    # prepare all the data by sorting and preparing medians
     headers = sorted(table.keys(), key=lambda header: (header != baseline, header))
     rows = sorted({key for column in table.values() for key in column})
-    medians = {col: {row: statistics.median(samples) for row, samples in column.items()} for col, column in table.items()}
+    values = {
+        col: {
+            row: (statistics.median(samples), statistics.stdev(samples) if len(samples) > 1 else None)
+            for row, samples
+            in column.items()
+        }
+        for col, column
+        in table.items()
+    }
 
-    def stdev(col, row):
-        # The standard deviation needs at least two samples
-        samples = table[col].get(row, [])
-        return statistics.stdev(samples) if len(samples) > 1 else None
-
-    def cell(col, row):
-        value = medians[col].get(row)
-        if value is None:
+    def cell(col: str, row: str):
+        if row not in values[col]:
             return "-"
-        spread = stdev(col, row)
+
+        (median, stdev) = values[col][row]
+        stdev_ms = None if stdev is None else stdev * 1000
+
         if baseline is None or col == baseline:
-            return format_value(value * 1000, None if spread is None else spread * 1000)
-        base = medians.get(baseline, {}).get(row)
-        if base is None:
+            return format_value(median * 1000, stdev_ms)
+
+        if baseline not in values or row not in values[baseline]:
             return "-"
+        (base, _) = values[baseline][row]
         if base == 0:
-            return format_value(value * 1000, None if spread is None else spread * 1000, signed=True)
-        return format_value((value / base - 1) * 100, None if spread is None else spread / base * 100,
+            return format_value(median * 1000, stdev_ms, signed=True)
+        return format_value((median / base - 1) * 100, None if stdev is None else stdev / base * 100,
                             unit="%", signed=True)
 
-    def average(col):
+    def average(col: str):
         if baseline is None or col == baseline:
-            values = [v for v in (medians[col].get(row) for row in rows) if v is not None]
-            return format_value(sum(values) / len(values) * 1000) if values else "-"
-        relatives = [medians[col][row] / medians[baseline][row] for row in rows
-                     if medians[col].get(row) and medians.get(baseline, {}).get(row)]
+            medians = [value[0] for value in (values[col].get(row) for row in rows) if value is not None]
+            return format_value(sum(medians) / len(medians) * 1000) if medians else "-"
+        relatives = [values[col][row][0] / values[baseline][row][0] for row in rows
+                     if values[col].get(row, (0, ))[0] and values.get(baseline, {}).get(row, (0, ))[0]]
         return format_value((statistics.geometric_mean(relatives) - 1) * 100, unit="%", signed=True) if relatives else "-"
 
     cells = ([[title, *headers]]
              + [[row, *[cell(col, row) for col in headers]] for row in rows]
              + [["Average", *[average(col) for col in headers]]])
+
     if transpose:
-        # One row per key of table instead, the average becomes the last column
         cells = [list(row) for row in zip(*cells)]
+
     widths = [max(len(row[i]) for row in cells) for i in range(len(cells[0]))]
     separator = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
 
@@ -149,3 +148,8 @@ def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline =
         if index == 0:
             print(separator)
     print(separator)
+
+def check_names(names, available, kind):
+    unknown = [name for name in names if name not in available]
+    if unknown:
+        raise ValueError(f"Unknown {kind}: {', '.join(unknown)} (available: {', '.join(available)})")

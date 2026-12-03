@@ -1,13 +1,12 @@
-"""Where the compile time goes: compiler phases of the backends on all compile-time benchmarks."""
 from src.plots import Wrapper, generate_heatmap, generate_heatmap_self_perf, self_perf_results
-from src.benchmarks import compile_benchmarks
 from src.runs import SelfProfile
 
-BACKENDS = ["LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE LLVM", "Cranelift"]
+BACKENDS = ("LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE LLVM", "Cranelift")
+BENCHMARKS = ("clap-derive-4.5.32", "cranelift-codegen-0.119.0", "large-workspace", "ripgrep-1.4.1.1")
 
-# The phases of src.self_profile, with the name of their plot
 PHASES = {
-    "IR generation": "ir_gen",
+    "IR generation crate": "ir_gen_crate",
+    "IR generation modules": "ir_gen_modules",
     "Optimization": "optimization",
     "Obj generation": "obj_gen",
     "Linking": "linking",
@@ -15,9 +14,8 @@ PHASES = {
 }
 
 
-def get_config():
-    # The same benchmarks as the "compile" suite of the compile-time runs
-    return [SelfProfile(compile_benchmarks(), BACKENDS, ir_size=True)]
+def get_runs():
+    yield SelfProfile(BENCHMARKS, BACKENDS, ir_size=True)
 
 
 def evaluate(results):

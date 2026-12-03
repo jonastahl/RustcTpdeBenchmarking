@@ -1,3 +1,4 @@
+// parsing in the LLVM-IR to estimate the size
 #include <malloc.h>
 #include <stdio.h>
 typedef struct O *LLVMContextRef; typedef struct O2 *LLVMModuleRef; typedef struct O3 *LLVMMemoryBufferRef;

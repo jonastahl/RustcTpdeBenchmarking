@@ -11,10 +11,10 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from src.benchmarks import DEV_PROFILE, GENERATED_DIR, VARIANT_DIR, VARIANTS, variant_wrapper
+from src.benchmarks import DEV_PROFILE, GENERATED_DIR, variant_wrapper, BACKENDS_DIR
+from src.config import BACKENDS, NIGHTLY, CGU_DEFAULT
 from src.helper import TMP_DIR, print_table, run_task
 from src.plots import Wrapper, generate_heatmap
-from src.self_profile import TOOLCHAIN
 from src.setup import run_setup
 
 ROOT = Path(__file__).resolve().parent
@@ -205,12 +205,13 @@ def timed(description, command, cores, **kwargs):
 
 def build(project, variant, target_dir, cores):
     shutil.rmtree(target_dir, ignore_errors=True)
-    profile = [f"--config=profile.dev.{setting}" for setting in [*DEV_PROFILE, *VARIANTS[variant][1]]]
+    settings = [*DEV_PROFILE, f"codegen-units={CGU_DEFAULT}", *BACKENDS[variant][1]]
+    profile = [f"--config=profile.dev.{setting}" for setting in settings]
     env = {**project.env,
-           "RUSTUP_TOOLCHAIN": TOOLCHAIN.removeprefix("+"),
+           "RUSTUP_TOOLCHAIN": NIGHTLY,
            "RUSTC": str(fallback_wrapper()),
-           "VARIANT_RUSTC": str(VARIANT_DIR / variant_wrapper(variant)),
-           "LLVM_RUSTC": str(VARIANT_DIR / variant_wrapper("LLVM")),
+           "VARIANT_RUSTC": variant_wrapper(variant),
+           "LLVM_RUSTC": variant_wrapper("LLVM"),
            "LLVM_CRATES": " ".join(project.llvm_crates)}
     return timed(f"Building {project.name} with {variant}",
                  ["cargo", "build", "--target-dir", str(target_dir), *profile, *resolved(project.cargo_args)], cores,
