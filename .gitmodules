@@ -17,3 +17,6 @@
 [submodule "sightglass"]
 	path = deps/sightglass
 	url = https://github.com/bytecodealliance/sightglass
+[submodule "deps/turso"]
+	path = deps/turso
+	url = https://github.com/tursodatabase/turso

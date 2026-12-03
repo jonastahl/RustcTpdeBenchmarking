@@ -16,3 +16,4 @@ variants/generated/
 results
 profiler
 examples
+deps/duckdb/
