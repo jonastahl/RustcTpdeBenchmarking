@@ -6,6 +6,7 @@ import shutil
 from src.benchmarks import COMPILE_BENCH_ROOT, RT_PREFIX, RUNTIME_BENCH_ROOT, runtime_benchmark_groups
 from src.helper import run_task
 
+NIGHTLY = "nightly-2026-11-20"
 HOST = "x86_64-unknown-linux-gnu"
 RUST_DIR = os.path.abspath("deps/rust")
 RUST_BUILD_DIR = os.path.join(RUST_DIR, "build-release")
@@ -70,6 +71,16 @@ def build_custom_rustc(rebuild):
                  "CXX": clang + "++",
              })
 
+def build_llvm_tpde():
+    run_task("Building llvm-tpde",
+             ["./x", "--config", "bootstrap.tpde.toml", "build", "tpde"],
+             cwd=RUST_DIR)
+    PLUGIN="build-tpde/x86_64-unknown-linux-gnu/tpde/build/tpde-llvm/tpde-plugin.so"
+    # weird double path
+    DESTINATION=f"~/.rustup/toolchains/{NIGHTLY}-{HOST}/lib/rustlib/{HOST}/lib/tpde-plugin.so"
+    run_task("Building llvm-tpde",
+             ["cp", PLUGIN, DESTINATION], cwd=RUST_DIR)
+    # should now be ready to use with NIGHTLY and -Zllvm-tpde
 
 def build_rustc_stage1():
     # Unoptimized (no PGO, BOLT or LTO) so that it quickly rebuilds after changes to the compiler
@@ -82,7 +93,7 @@ def build_rustc_stage1():
 def update_modules():
     run_task("Loading own submodules",
              ["git", "submodule", "update", "--init", "--remote", "--",
-                        "deps/rust", "deps/RustcTpde", "deps/rustc_codegen_llvm_tpde"])
+                        "deps/rust", "deps/RustcTpde"])
 
     for dep in ["deps/RustcTpde", "deps/rustc_codegen_llvm_tpde"]:
         run_task(f"Loading submodules of {dep}", ["git", "submodule", "update", "--init", "--recursive"], cwd=dep)
@@ -165,6 +176,7 @@ def run_setup(rebuild=False):
              cwd="deps/rustc_codegen_llvm_tpde")
 
     build_custom_rustc(rebuild)
+    build_llvm_tpde()
 
     run_task("Register built rustc toolchain",
              ["rustup", "toolchain", "link", "tpde-release", RUST_INSTALL_DIR])
