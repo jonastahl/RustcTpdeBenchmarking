@@ -2,6 +2,7 @@ import glob
 import json
 import os
 import shutil
+from pathlib import Path
 
 from src.benchmarks import COMPILE_BENCH_ROOT, RT_PREFIX, RUNTIME_BENCH_ROOT, runtime_benchmark_groups
 from src.helper import run_task
@@ -77,8 +78,9 @@ def build_llvm_tpde():
              cwd=RUST_DIR)
     PLUGIN="build-tpde/x86_64-unknown-linux-gnu/tpde/build/tpde-llvm/tpde-plugin.so"
     # weird double path
-    DESTINATION=f"~/.rustup/toolchains/{NIGHTLY}-{HOST}/lib/rustlib/{HOST}/lib/tpde-plugin.so"
-    run_task("Building llvm-tpde",
+    DESTINATION=f"~/.rustup/toolchains/{NIGHTLY}-{HOST}/lib/rustlib/{HOST}/lib"
+    Path(DESTINATION).expanduser().mkdir(exist_ok=True)
+    run_task("Copy llvm-tpde",
              ["cp", PLUGIN, DESTINATION], cwd=RUST_DIR)
     # should now be ready to use with NIGHTLY and -Zllvm-tpde
 
