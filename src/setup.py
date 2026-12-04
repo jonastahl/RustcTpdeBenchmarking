@@ -183,7 +183,8 @@ def run_setup(rebuild=False):
     build_tpde()
 
     # Expensive!!
-    build_rustc(rebuild)
+    # build_rustc(rebuild)
+    build_rustc_stage1_profiling()
     build_llvm_tpde()
 
     prepare_rustc_perf()
