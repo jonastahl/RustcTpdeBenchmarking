@@ -2,7 +2,7 @@ from src.benchmarks import RT_PREFIX, runtime_benchmark_groups
 from src.plots.scatter import generate_compile_runtime_scatter
 from src.runs import RunTime, BackendTime, settings_name
 
-BACKENDS = ("LLVM", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote")
 
 CGUS = [16, 2, 1]
 CORES = [8, 2, 1]
