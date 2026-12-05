@@ -2,7 +2,7 @@ from src.plots import Wrapper, generate_heatmap, generate_heatmap_self_perf, sel
 from src.runs import SelfProfile
 
 BACKENDS = ("LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE LLVM", "Cranelift")
-BENCHMARKS = ("clap-derive-4.5.32", "cranelift-codegen-0.119.0", "large-workspace", "ripgrep-1.4.1.1")
+BENCHMARKS = ("cranelift-codegen-0.119.0", "large-workspace", "ripgrep-14.1.1")
 
 PHASES = {
     "IR generation crate": "ir_gen_crate",
