@@ -23,7 +23,7 @@ def evaluate(results):
     def panel_name(run):
         return settings_name(run.cgu, run.cores, None)
 
-    generate_compile_runtime_scatter("compiletime_vs_runtime_scatter",
+    generate_compile_runtime_scatter("pareto_scatter",
                                      f"Backend compile time and runtime relative to LLVM -O0",
                                      [result for _, result in compile_runs],
                                      [runtimes[run.cgu] for run, _ in compile_runs],
