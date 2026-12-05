@@ -2,7 +2,7 @@ from pathlib import Path
 
 import matplotlib
 
-from benchmark import ROOT
+from src.config import ROOT
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -64,17 +64,14 @@ WIDE_TICKS = [0.01, 0.02, 0.05, 0.1, 0.2, 1 / 3, 0.5, 2 / 3, 1, 1.5, 2, 3, 5, 10
 
 ##### HEATMAP #####
 
-# Geometry in inches: the cells fit a sign and three digits (or a share like 100%)
-HEATMAP_CELL_PADDING = 0.08
-HEATMAP_ROW_HEIGHT = 0.2
-HEATMAP_EXTRA_GAP = 0.08
-HEATMAP_CBAR_GAP = 0.12
+# Cell size in inches, fits a sign and three digits (or a share like 100%)
+HEATMAP_CELL_WIDTH = 0.3
+HEATMAP_CELL_HEIGHT = 0.2
 HEATMAP_CBAR_WIDTH = 0.12
 HEATMAP_FONTSIZE = 7
 HEATMAP_CELL_FONTSIZE = 6
-# Width of the white lines between cells, and between the average row / runs
+# Width of the white lines between the cells
 HEATMAP_LINE = 0.5
-HEATMAP_SEPARATOR = 4
 # Name of the first row of the heatmaps, the average of each column
 AVERAGE_ROW = "Average"
 

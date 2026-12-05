@@ -1,4 +1,5 @@
-from src.plots import generate_heatmap
+from src.plots.data import relative_to_one_baseline
+from src.plots.heatmap import generate_heatmap
 from src.runs import RunTime
 
 BACKENDS = ("LLVM", "Cranelift", "LLVM O1", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2")
@@ -15,6 +16,4 @@ def get_runs():
 def evaluate(results):
     runs = list(get_runs())
 
-    generate_heatmap("runtime_compare_heatmap",
-                     "Runtime relative to LLVM -O0",
-                     results, runs)
+    generate_heatmap("runtime_compare_heatmap", map(relative_to_one_baseline, results), runs)

@@ -3,12 +3,11 @@ import re
 
 import matplotlib.pyplot as plt
 import numpy as np
-import seaborn as sns
 from matplotlib.textpath import TextPath
 from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullLocator
 
 from src.plots import config
-from src.plots.config import BACKEND_COLORS, BACKEND_ORDER, BOOTSTRAP_SAMPLES, NEUTRAL, WIDE_RANGE, WIDE_TICKS
+from src.plots.config import BACKEND_ORDER, BOOTSTRAP_SAMPLES, WIDE_RANGE, WIDE_TICKS
 
 
 class Wrapper:
@@ -50,11 +49,6 @@ def save_result(key, value):
 def ordered(names):
     """Sort backends by order in config"""
     return sorted(names, key=lambda name: BACKEND_ORDER.index(name) if name in BACKEND_ORDER else len(BACKEND_ORDER))
-
-def text_color(background):
-    """Text color depending on the background"""
-    return ".15" if sns.utils.relative_luminance(background) > 0.408 else "w"
-
 
 def text_width(text, fontsize):
     """Width of the text in inches with the default font."""

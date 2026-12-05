@@ -3,9 +3,9 @@ import math
 
 from matplotlib.ticker import FixedLocator
 
-from src.plots.config import SURFACE, TEXT_SECONDARY
-from src.plots.data import benchmark_frame, strip_prefix
-from src.plots.helpers import Wrapper, backend_color, geomean_ci, ordered, panels, percent, ratio_axis, save
+from src.plots.config import BACKEND_COLORS, NEUTRAL, SURFACE, TEXT_SECONDARY
+from src.plots.data import relative_to_one_baseline, strip_prefix
+from src.plots.helpers import geomean_ci, ordered, panels, percent, ratio_axis, save
 
 
 def generate_compile_runtime_scatter(plot_name, title, compiletimes, runtimes, settings, groups, relative="LLVM",
@@ -23,14 +23,17 @@ def generate_compile_runtime_scatter(plot_name, title, compiletimes, runtimes, s
                        for backend, series in strip_prefix(compiletime, prefix).items()}
         runtime = {backend: {benchmark: samples for benchmark, samples in series.items() if benchmark in benchmarks}
                    for backend, series in runtime.items()}
-        compile_df = benchmark_frame([compiletime], [Wrapper(setting)], relative)
-        runtime_df = benchmark_frame([runtime], [Wrapper(setting)], relative)
+        compile_ratios = relative_to_one_baseline(compiletime, relative)
+        runtime_ratios = relative_to_one_baseline(runtime, relative)
 
-        for backend in ordered(set(compile_df["Backend"]) & set(runtime_df["Backend"])):
-            x, x_low, x_high = geomean_ci(compile_df[compile_df["Backend"] == backend]["Ratio"])
-            y, y_low, y_high = geomean_ci(runtime_df[runtime_df["Backend"] == backend]["Ratio"])
+        for backend in ordered(set(compile_ratios) & set(runtime_ratios)):
+            if not compile_ratios[backend] or not runtime_ratios[backend]:
+                continue
+            x, x_low, x_high = geomean_ci(list(compile_ratios[backend].values()))
+            y, y_low, y_high = geomean_ci(list(runtime_ratios[backend].values()))
             ax.errorbar(x, y, xerr=[[x - x_low], [x_high - x]], yerr=[[y - y_low], [y_high - y]], fmt="o",
-                        color=backend_color(backend), markersize=6, elinewidth=1, capsize=0, label=backend, zorder=3)
+                        color=BACKEND_COLORS.get(backend, NEUTRAL), markersize=6, elinewidth=1, capsize=0,
+                        label=backend, zorder=3)
             print(f"  {setting or '':>8} {backend:>24}: compile {percent(x)} [{percent(x_low)}, {percent(x_high)}], "
                   f"runtime {percent(y)} [{percent(y_low)}, {percent(y_high)}]")
 

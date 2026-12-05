@@ -3,7 +3,9 @@ from pathlib import Path
 
 from src.config import LLVM_PASS_SECTIONS, HOST, TOOLCHAIN
 from src.helper import run_task
-from src.plots import save_result, generate_heatmap
+from src.plots.data import relative_to_one_baseline
+from src.plots.heatmap import generate_heatmap
+from src.plots.helpers import save_result
 from src.runs import RunTime
 
 BACKENDS = ("LLVM", *LLVM_PASS_SECTIONS, "LLVM O1")
@@ -16,9 +18,7 @@ def get_runs():
 
 def evaluate(results):
     runs = list(get_runs())
-    generate_heatmap("llvm_pass_sections_heatmap",
-                     "Optimization sections: runtime relative to LLVM -O0",
-                     results, runs)
+    generate_heatmap("llvm_pass_sections_heatmap", map(relative_to_one_baseline, results), runs)
 
     results = results[0]
     for variant in BACKENDS[1:]:
