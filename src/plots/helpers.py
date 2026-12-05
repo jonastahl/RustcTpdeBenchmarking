@@ -1,4 +1,3 @@
-"""Shared helpers of the plots: saving, colors, formatting, ratio axes and statistics."""
 import math
 import re
 
@@ -13,7 +12,7 @@ from src.plots.config import BACKEND_COLORS, BACKEND_ORDER, BOOTSTRAP_SAMPLES, N
 
 
 class Wrapper:
-    """A run named by hand, for plots whose runs aren't runs of src.runs (e.g. one per phase)."""
+    """For results not having a run (e.g. phase of self perf)"""
     def __init__(self, name):
         self._name = name
 
@@ -24,7 +23,6 @@ class Wrapper:
 ##### SAVING #####
 
 def save(fig, name):
-    """Saves the figure as results/<name>.pdf and .png and closes it."""
     config.RESULTS_DIR.mkdir(exist_ok=True)
     for extension, dpi in [("pdf", "figure"), ("png", 200)]:
         fig.savefig(config.RESULTS_DIR / f"{name}.{extension}", dpi=dpi, bbox_inches="tight")
@@ -33,8 +31,7 @@ def save(fig, name):
 
 
 def save_result(key, value):
-    """Saves a single value for the thesis in SINGLE_RESULTS, where \\result{key} prints it. The value is written as it
-    is (a string is LaTeX, e.g. r"9.1\\,\\%"). The other keys in the file are kept, the same key is overwritten."""
+    """Saves a single value for reference in latex"""
     if not re.fullmatch(r"[\w.:+-]+", key):
         raise ValueError(f"Result key {key!r} may only contain letters, digits and _ . : + -")
     results = {}
@@ -50,24 +47,18 @@ def save_result(key, value):
 
 ##### COLORS AND TEXT #####
 
-def backend_color(name):
-    return BACKEND_COLORS.get(name, NEUTRAL)
-
-
 def ordered(names):
-    """The backends in the order of BACKEND_ORDER, unknown ones last."""
+    """Sort backends by order in config"""
     return sorted(names, key=lambda name: BACKEND_ORDER.index(name) if name in BACKEND_ORDER else len(BACKEND_ORDER))
 
-
 def text_color(background):
-    """Dark or white text, whichever is readable on the background color."""
+    """Text color depending on the background"""
     return ".15" if sns.utils.relative_luminance(background) > 0.408 else "w"
 
 
 def text_width(text, fontsize):
     """Width of the text in inches with the default font."""
     return TextPath((0, 0), text, size=fontsize).get_extents().width / 72
-
 
 def percent(ratio):
     """The ratio as change in %, with one decimal for small changes that aren't whole."""

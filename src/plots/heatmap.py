@@ -10,15 +10,12 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import FuncFormatter
 from matplotlib.transforms import ScaledTranslation, blended_transform_factory
 
-from src.plots.config import (AVERAGE_ROW, DIVERGING, HEATMAP_CBAR_GAP, HEATMAP_CBAR_WIDTH, HEATMAP_CELL_FONTSIZE,
-                              HEATMAP_CELL_PADDING, HEATMAP_EXTRA_GAP, HEATMAP_FONTSIZE, HEATMAP_LINE,
-                              HEATMAP_ROW_HEIGHT, HEATMAP_SEPARATOR, SEQUENTIAL, SURFACE, TEXT, TEXT_SECONDARY)
-from src.plots.data import benchmark_frame, compile_runtime_runs, self_perf_results
+from src.plots.config import (DIVERGING, SEQUENTIAL, SURFACE, TEXT, TEXT_SECONDARY)
+from src.plots.data import compile_runtime_runs, BACKEND_RESULTS, build_dataframe
 from src.plots.helpers import Wrapper, ordered, percent, ratio_ticks, save, text_color, text_width
 
 # The column labels above the cells
 COLUMN_LABELS = {"rotation": 45, "ha": "left", "va": "bottom", "rotation_mode": "anchor"}
-
 
 def generate_heatmap(plot_name, title, results, runs, relative="LLVM", limits=None, extra=None, extra_title=None,
                      row_groups=None, shared_runs=()):

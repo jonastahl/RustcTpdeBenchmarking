@@ -4,15 +4,23 @@ import statistics
 from collections import defaultdict
 
 import pandas as pd
+from pandas.core.frame import DataFrame
 
 from src.plots.helpers import Wrapper, ordered
 
+type RESULT = dict[str, list[float]]
+type BACKEND_RESULTS = dict[str, RESULT]
 
-def median_ms(series: dict[str, list[float]]) -> dict[str, float]:
+type MEDIAN_RESULT = dict[str, float]
+type MEDIAN_BACKEND_RESULT = dict[str, MEDIAN_RESULT]
+
+
+
+def median_ms(series: RESULT) -> MEDIAN_RESULT:
     return {benchmark: statistics.median(samples) * 1000 for benchmark, samples in series.items()}
 
 
-def relative_to_baseline(results, runs, baseline_name="LLVM"):
+def relative_to_one_baseline(results: BACKEND_RESULTS, baseline_name="LLVM") -> MEDIAN_RESULT:
     """Prepare results relative to baseline"""
 
     # Check baseline exists
@@ -20,56 +28,66 @@ def relative_to_baseline(results, runs, baseline_name="LLVM"):
         available = ", ".join(ordered({backend for result in results for backend in result}))
         raise ValueError(f"Baseline {baseline_name!r} is in none of the results (available: {available}), pass relative=")
 
+    relative = {}
+    baseline_medians = median_ms(results[baseline_name])
+    for backend, series in results.items():
+        medians = median_ms(series)
+        if backend == baseline_name:
+            continue
+
+        relative[backend] = {
+            benchmark: ms / baseline_medians[benchmark]
+            for benchmark, ms in medians.items()
+            if benchmark in baseline_medians
+        }
+    return relative
+
+def relative_to_baseline(results: BACKEND_RESULTS, baseline_results: BACKEND_RESULTS) -> MEDIAN_BACKEND_RESULT:
+    """Prepare results relative to other results"""
+
+    relative = {}
+    for (backend, result) in results:
+        if backend not in baseline_results:
+            print(f"{backend} is not in baseline results")
+            continue
+        medians = median_ms(result)
+        baseline_medians = median_ms(baseline_results[backend])
+
+        relative[backend] = {
+            benchmark: ms / baseline_medians[benchmark]
+            for benchmark, ms in medians.items()
+            if benchmark in baseline_medians
+        }
+    return relative
+
+def build_dataframe(results: list[BACKEND_RESULTS], runs) -> DataFrame:
     rows = []
-    for run, result in zip(runs, results):
-        medians = {backend: median_ms(series) for backend, series in result.items()}
-        baseline = medians.get(baseline_name, {})
-        for backend, series in medians.items():
-            if backend == baseline_name:
-                continue
-            for benchmark, ms in series.items():
-                if ms > 0 and baseline.get(benchmark, 0) > 0:
-                    rows.append({"Run": run.display_name(), "Backend": backend, "Benchmark": benchmark,
-                                 "Ratio": ms / baseline[benchmark]})
+    for result, run in zip(results, runs):
+        for backend, series in result.items():
+            for benchmark, val in series.items():
+                rows.append({"Run": run.display_name(), "Backend": backend,
+                             "Benchmark": benchmark, "Ratio": val})
     return pd.DataFrame(rows)
 
-def relative_to_own_baseline(pairs, baseline):
-    """Prepare results relative to other results"""
-    normalized = {}
-    for backend, (series, base) in pairs.items():
-        medians = {benchmark: statistics.median(samples) for benchmark, samples in base.items()}
-        normalized[backend] = {benchmark: [sample / medians[benchmark] for sample in samples]
-                               for benchmark, samples in series.items() if medians.get(benchmark)}
-    benchmarks = {benchmark for series in normalized.values() for benchmark in series}
-    return {baseline: {benchmark: [1.0] for benchmark in benchmarks}, **normalized}
 
-def self_perf_results(results, phase):
-    """The time of one phase of self-profile results as a single run ([{backend: {benchmark: samples}}]), so that the
-    benchmarks are the data points instead of the iterations."""
-    merged = defaultdict(dict)
+def self_perf_extract_phase(results, phase) -> RESULT:
+    """Extract results for a single phase to have the same representation"""
+    merged = {}
     for benchmark, data in results.items():
         for backend, phases in data["phases"].items():
-            merged[backend][benchmark] = phases[phase]
-    return [dict(merged)]
-
-
-
-
-
-def backend_shares(compiletimes, backendtimes, backend):
-    """{benchmark: share} of the backend time in the compile time of backend, of the medians."""
-    total = median_ms(compiletimes[backend])
-    codegen = median_ms(backendtimes[backend])
-    return {benchmark: codegen[benchmark] / time for benchmark, time in total.items() if benchmark in codegen}
+            merged.setdefault(backend, {})[benchmark] = phases[phase]
+    return merged
 
 
 def strip_prefix(results, prefix):
-    """{backend: {benchmark: samples}} with the prefix removed from the benchmark names."""
     return {backend: {benchmark.removeprefix(prefix): samples for benchmark, samples in series.items()}
             for backend, series in results.items()}
 
+def filter_by_type(elements, runs, ty):
+    return [result for result, run in zip(elements, runs) if isinstance(run, ty)]
 
-def compile_runtime_runs(compiletimes, runtimes, settings, groups, prefix="", compile_label="Compile time"):
+
+def compile_runtime_runs(compiletimes: RESULT, runtimes: RESULT, settings, groups: dict[str, list[str]], prefix="", compile_label="Compile time"):
     """The compile time and runtime of the runtime benchmarks as (results, runs, row_groups, shared_runs) for
     generate_heatmap, a compile time and a runtime run for each of the settings (names of the runs). compiletimes are
     the results of the copies of the groups, named prefix + group, runtimes the results of their benchmarks, groups

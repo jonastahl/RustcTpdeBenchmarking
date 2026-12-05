@@ -55,28 +55,28 @@ BACKEND_COLORS = {
 
 ##### STATISTICS #####
 
-# # Resamples of the bootstrapped confidence intervals
-# BOOTSTRAP_SAMPLES = 10000
-#
-# # Ratio axes that span more than a factor of WIDE_RANGE get these ticks, evenly spread on the log scale
-# WIDE_RANGE = 2.5
-# WIDE_TICKS = [0.01, 0.02, 0.05, 0.1, 0.2, 1 / 3, 0.5, 2 / 3, 1, 1.5, 2, 3, 5, 10, 20]
-#
-# ##### HEATMAP #####
-#
-# # Geometry in inches: the cells fit a sign and three digits (or a share like 100%)
-# HEATMAP_CELL_PADDING = 0.08
-# HEATMAP_ROW_HEIGHT = 0.2
-# HEATMAP_EXTRA_GAP = 0.08
-# HEATMAP_CBAR_GAP = 0.12
-# HEATMAP_CBAR_WIDTH = 0.12
-# HEATMAP_FONTSIZE = 7
-# HEATMAP_CELL_FONTSIZE = 6
-# # Width of the white lines between cells, and between the average row / runs
-# HEATMAP_LINE = 0.5
-# HEATMAP_SEPARATOR = 4
-# # Name of the first row of the heatmaps, the average of each column
-# AVERAGE_ROW = "Average"
+# Resamples of the bootstrapped confidence intervals
+BOOTSTRAP_SAMPLES = 10000
+
+# Ratio axes that span more than a factor of WIDE_RANGE get these ticks, evenly spread on the log scale
+WIDE_RANGE = 2.5
+WIDE_TICKS = [0.01, 0.02, 0.05, 0.1, 0.2, 1 / 3, 0.5, 2 / 3, 1, 1.5, 2, 3, 5, 10, 20]
+
+##### HEATMAP #####
+
+# Geometry in inches: the cells fit a sign and three digits (or a share like 100%)
+HEATMAP_CELL_PADDING = 0.08
+HEATMAP_ROW_HEIGHT = 0.2
+HEATMAP_EXTRA_GAP = 0.08
+HEATMAP_CBAR_GAP = 0.12
+HEATMAP_CBAR_WIDTH = 0.12
+HEATMAP_FONTSIZE = 7
+HEATMAP_CELL_FONTSIZE = 6
+# Width of the white lines between cells, and between the average row / runs
+HEATMAP_LINE = 0.5
+HEATMAP_SEPARATOR = 4
+# Name of the first row of the heatmaps, the average of each column
+AVERAGE_ROW = "Average"
 
 ##### STYLE #####
 
