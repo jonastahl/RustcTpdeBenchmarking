@@ -52,6 +52,7 @@ BACKEND_COLORS = {
     "TPDE LLVM": "#6250d6",
     "Cranelift": "#e87ba4",
 }
+OTHER_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#6250d6", "#8a8984"]
 
 ##### RATIO AXES #####
 
