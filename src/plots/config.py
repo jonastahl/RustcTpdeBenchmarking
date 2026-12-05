@@ -67,9 +67,7 @@ HEATMAP_CELL_HEIGHT = 0.2
 HEATMAP_CBAR_WIDTH = 0.12
 HEATMAP_FONTSIZE = 7
 HEATMAP_CELL_FONTSIZE = 6
-# Width of the white lines between the cells
 HEATMAP_LINE = 0.5
-# Width of the black lines between the columns of different runs
 HEATMAP_RUN_LINE = 0.8
 # Name of the first row of the heatmaps, the average of each column
 AVERAGE_ROW = "Average"
