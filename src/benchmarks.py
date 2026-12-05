@@ -74,7 +74,7 @@ def variant_wrapper(name):
                        f"exec \"$(dirname \"$(realpath \"$0\")\")/../{script}\" \"$@\" "
                        f"{' '.join(shlex.quote(flag) for flag in flags[0])}\n")
     wrapper.chmod(0o755)
-    return str(wrapper.relative_to(BACKENDS_DIR))
+    return str(wrapper)
 
 def run_runtime_benchmark(backends: list[BackendTask], config: RunTimeConfig, db: str):
     for backend in backends:
