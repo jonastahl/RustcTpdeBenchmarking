@@ -9,8 +9,10 @@ import shutil
 from pathlib import Path
 
 from src.helper import TMP_DIR, run_task
-from src.self_profile import BENCH_ROOT, TARGET, TOOLCHAIN, profiles
-from src.setup import RUST_STAGE1_RUSTC, build_rustc_stage1, update_modules
+from src.benchmarks import COMPILE_BENCH_ROOT
+from src.config import HOST
+from src.self_profile import TOOLCHAIN, find_profiles
+from src.setup import RUST_STAGE1_RUSTC, build_rustc_stage1_profiling, update_modules
 
 BENCHMARK = "cranelift-codegen-0.119.0"
 CGUS = [1, 2, 16]
@@ -36,12 +38,12 @@ CODEGEN_THREAD = (r'''/^[^ \t]/{t=$(NF-3); next} /^[ \t]+[0-9a-f]+ (rustc_codege
 
 def main():
     update_modules()
-    build_rustc_stage1()
+    build_rustc_stage1_profiling()
     run_task("Install crox", ["cargo", "install", "--git", "https://github.com/rust-lang/measureme", "crox"])
     run_task("Install inferno and rustfilt", ["cargo", "install", "inferno", "rustfilt"])
 
     cargo = ["env", f"RUSTC={RUST_STAGE1_RUSTC}", "RUSTFLAGS=-Znext-solver=coherence -Zcodegen-backend=tpde",
-             "CARGO_INCREMENTAL=0", "cargo", TOOLCHAIN, "rustc", "--target", TARGET]
+             "CARGO_INCREMENTAL=0", "cargo", TOOLCHAIN, "rustc", "--target", HOST]
     for cgu in CGUS:
         prof_dir = Path(TMP_DIR) / BENCHMARK
         shutil.rmtree(prof_dir, ignore_errors=True)
@@ -53,7 +55,7 @@ def main():
         run_task(f"Perf profile {BENCHMARK} with TPDE ({cgu} CGUs)",
                  ["perf", "record", "--call-graph", "fp", "-o", perf_file, "--",
                   *cargo, "--target-dir", prof_dir / "target-perf", "--", *cgu_args],
-                 cwd=BENCH_ROOT / BENCHMARK)
+                 cwd=COMPILE_BENCH_ROOT / BENCHMARK)
         threads = run_task("Find the compile thread",
                            ["sh", "-c", f"perf script -i '{perf_file}' 2>/dev/null | rustfilt "
                                         f"| awk {shlex.quote(CODEGEN_THREAD)} | sort -rn | head -1"])
@@ -75,9 +77,9 @@ def main():
                               f"| inferno-flamegraph --flamechart > '{out_dir / BACKEND_FLAMECHART_FILE}'"])
         run_task(f"Self profile {BENCHMARK} with TPDE ({cgu} CGUs)",
                  [*cargo, "--target-dir", prof_dir / "target", "--", *cgu_args, f"-Zself-profile={prof_dir}"],
-                 cwd=BENCH_ROOT / BENCHMARK)
+                 cwd=COMPILE_BENCH_ROOT / BENCHMARK)
 
-        profile, = profiles(prof_dir)
+        profile, = find_profiles(prof_dir)
         # crox always writes chrome_profiler.json into its cwd
         run_task("Convert the profile to a chrome trace", ["crox", "--collapse-threads", profile], cwd=prof_dir)
         shutil.move(prof_dir / "chrome_profiler.json", out_dir / OUT_FILE)
