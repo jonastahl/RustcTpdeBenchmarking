@@ -8,24 +8,24 @@ import pandas as pd
 from src.plots.helpers import Wrapper, ordered
 
 
-def median_ms(series):
-    """{benchmark: samples in s} as {benchmark: median in ms}."""
+def median_ms(series: dict[str, list[float]]) -> dict[str, float]:
     return {benchmark: statistics.median(samples) * 1000 for benchmark, samples in series.items()}
 
 
-def benchmark_frame(results, runs, relative="LLVM"):
-    """The median of every benchmark relative to the median of the backend relative, as a long frame with the columns
-    Run, Backend, Benchmark and Ratio, without the baseline itself. Only benchmarks that both have results are in it,
-    times of 0 (a phase a backend doesn't have) are left out, they don't fit a log scale."""
-    if not any(relative in result for result in results):
+def relative_to_baseline(results, runs, baseline_name="LLVM"):
+    """Prepare results relative to baseline"""
+
+    # Check baseline exists
+    if not any(baseline_name in result for result in results):
         available = ", ".join(ordered({backend for result in results for backend in result}))
-        raise ValueError(f"Baseline {relative!r} is in none of the results (available: {available}), pass relative=")
+        raise ValueError(f"Baseline {baseline_name!r} is in none of the results (available: {available}), pass relative=")
+
     rows = []
     for run, result in zip(runs, results):
         medians = {backend: median_ms(series) for backend, series in result.items()}
-        baseline = medians.get(relative, {})
+        baseline = medians.get(baseline_name, {})
         for backend, series in medians.items():
-            if backend == relative:
+            if backend == baseline_name:
                 continue
             for benchmark, ms in series.items():
                 if ms > 0 and baseline.get(benchmark, 0) > 0:
@@ -33,6 +33,15 @@ def benchmark_frame(results, runs, relative="LLVM"):
                                  "Ratio": ms / baseline[benchmark]})
     return pd.DataFrame(rows)
 
+def relative_to_own_baseline(pairs, baseline):
+    """Prepare results relative to other results"""
+    normalized = {}
+    for backend, (series, base) in pairs.items():
+        medians = {benchmark: statistics.median(samples) for benchmark, samples in base.items()}
+        normalized[backend] = {benchmark: [sample / medians[benchmark] for sample in samples]
+                               for benchmark, samples in series.items() if medians.get(benchmark)}
+    benchmarks = {benchmark for series in normalized.values() for benchmark in series}
+    return {baseline: {benchmark: [1.0] for benchmark in benchmarks}, **normalized}
 
 def self_perf_results(results, phase):
     """The time of one phase of self-profile results as a single run ([{backend: {benchmark: samples}}]), so that the
@@ -44,18 +53,7 @@ def self_perf_results(results, phase):
     return [dict(merged)]
 
 
-def relative_to_own_baseline(pairs, baseline):
-    """Results for generate_heatmap with relative=baseline in which every backend is relative to its own baseline:
-    pairs is {backend: (series, baseline series)}, both {benchmark: samples}. The samples of each benchmark are divided
-    by the median of the same benchmark in the baseline series, the baseline is 1 for all benchmarks. So every cell is
-    the median of the backend divided by the median of its baseline, benchmarks missing in either are left out."""
-    normalized = {}
-    for backend, (series, base) in pairs.items():
-        medians = {benchmark: statistics.median(samples) for benchmark, samples in base.items()}
-        normalized[backend] = {benchmark: [sample / medians[benchmark] for sample in samples]
-                               for benchmark, samples in series.items() if medians.get(benchmark)}
-    benchmarks = {benchmark for series in normalized.values() for benchmark in series}
-    return {baseline: {benchmark: [1.0] for benchmark in benchmarks}, **normalized}
+
 
 
 def backend_shares(compiletimes, backendtimes, backend):
