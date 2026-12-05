@@ -155,7 +155,7 @@ def prepare_rustc_perf():
 
         # Expected of compile tests
         (target / "perf-config.json").write_text(json.dumps({"category": "primary", "artifact": "binary"}, indent=4))
-    print(f"{GREEN}✔{RESET} Copied {len(groups)} runtime benchmark groups to the compile-time benchmarks ({RT_PREFIX}*)")
+    print(f"[{GREEN}✔{RESET}] Copied {len(groups)} runtime benchmark groups to the compile-time benchmarks ({RT_PREFIX}*)")
 
 def prepare_measureme():
     """Install measureme for results of self perf: summarize and flamegraph"""
