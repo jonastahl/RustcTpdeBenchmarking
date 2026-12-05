@@ -1,7 +1,6 @@
 import re
 import shlex
 from dataclasses import dataclass
-from pathlib import Path
 
 from src.config import RT_PREFIX, EX_COMPILE_TESTS, BACKENDS, COMPILE_ITERATIONS, DEV_PROFILE, RUNTIME_ITERATIONS, \
     EX_RUNTIME_TESTS, ROOT
