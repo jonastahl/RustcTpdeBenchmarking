@@ -206,7 +206,7 @@ def run_self_profile(backend: BackendTask,
         shutil.rmtree(target_dir, ignore_errors=True)
 
         if ir_size and "LLVM" in backend.name and prof_dir.exists() and not (prof_dir / IR_SIZE_FILE).exists() \
-            and "TPDE" not in backend:
+            and "TPDE" not in backend.name:
             measure_llvm_ir(benchmark, backend_config, prof_dir, target_dir, config)
 
 def backend_key(name):
