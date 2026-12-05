@@ -1,3 +1,4 @@
+from pathlib import Path
 
 NIGHTLY = "nightly-2026-11-20"
 LLVM_VERSION = "23.1.5"
@@ -102,3 +103,5 @@ EX_RUNTIME_TESTS = [
 RT_PREFIX = "rt-"
 SUITES = ["compile", "runtime"]
 TOOLCHAIN = f"+{NIGHTLY}"
+
+ROOT = Path(__file__).resolve().parent.parent

@@ -1,5 +1,6 @@
 from src.benchmarks import RT_PREFIX, runtime_benchmark_groups
-from src.plots import generate_compile_runtime_heatmap, self_perf_results
+from src.plots.data import compile_runtime_runs, relative_to_one_baseline, self_perf_extract_phase
+from src.plots.heatmap import generate_heatmap
 from src.runs import RunTime, SelfProfile
 
 BACKENDS = ("TPDE", "TPDE inline 10", "TPDE inline 20", "TPDE inline 50", "TPDE inline 100", "TPDE inline 500")
@@ -14,8 +15,9 @@ def get_runs():
 
 def evaluate(results):
     runtime, self_profile = results
-    optimization = self_perf_results(self_profile, "Optimization")[0]
+    optimization = self_perf_extract_phase(self_profile, "Optimization")
 
-    generate_compile_runtime_heatmap("inline_costs_heatmap", f"Optimization time and runtime relative to {BASELINE}",
-                                     [optimization], [runtime], [""], runtime_benchmark_groups(),
-                                     relative=BASELINE, prefix=RT_PREFIX, compile_label="Optimization time")
+    heatmap_results, runs, row_groups, shared_runs = compile_runtime_runs(
+        [relative_to_one_baseline(optimization, BASELINE)], [relative_to_one_baseline(runtime, BASELINE)], [""],
+        runtime_benchmark_groups(), prefix=RT_PREFIX, compile_label="Optimization time")
+    generate_heatmap("inline_costs_heatmap", heatmap_results, runs, row_groups=row_groups, shared_runs=shared_runs)
