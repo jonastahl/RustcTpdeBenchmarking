@@ -1,4 +1,3 @@
-"""Scatter plot of compile time against runtime, one point per backend."""
 import math
 
 from matplotlib.ticker import FixedLocator
@@ -10,11 +9,6 @@ from src.plots.helpers import geomean_ci, ordered, panels, percent, ratio_axis, 
 
 def generate_compile_runtime_scatter(plot_name, title, compiletimes, runtimes, settings, groups, relative="LLVM",
                                      prefix="", compile_label="Backend compile time"):
-    """Per setting (one panel each), every backend as a point with the average compile time of the runtime benchmark
-    groups on the x axis and the average runtime of their benchmarks on the y axis, both relative to the baseline,
-    with the bootstrapped 95% confidence interval as error bars. The averages are geometric means like the average row
-    of generate_compile_runtime_heatmap: the compile time over the groups, the runtime over the benchmarks. Arguments
-    like data.compile_runtime_runs."""
     fig, axes = panels(len(settings), width=4, height=3.4, sharex=False, sharey=False)
     print(f"{compile_label} and runtime (geometric mean relative to {relative}, 95% CI):")
     benchmarks = {benchmark for names in groups.values() for benchmark in names}

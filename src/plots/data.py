@@ -20,8 +20,7 @@ def median_ms(series: RESULT) -> MEDIAN_RESULT:
 
 
 def relative(series: RESULT, baseline: RESULT) -> MEDIAN_RESULT:
-    """Median of every benchmark divided by the median of the same benchmark in baseline. Benchmarks missing in the
-    baseline and times of 0 (e.g. a phase a backend doesn't have, no ratio) are left out."""
+    """Median divided by median of baseline"""
     medians, baseline_medians = median_ms(series), median_ms(baseline)
     return {benchmark: ms / baseline_medians[benchmark] for benchmark, ms in medians.items()
             if ms > 0 and baseline_medians.get(benchmark, 0) > 0}
@@ -29,7 +28,6 @@ def relative(series: RESULT, baseline: RESULT) -> MEDIAN_RESULT:
 
 def relative_to_one_baseline(results: BACKEND_RESULTS, baseline_name="LLVM") -> MEDIAN_BACKEND_RESULT:
     """Every backend relative to the backend baseline_name, without the baseline itself"""
-    # Without any results (nothing measured yet) there is nothing to compare
     if results and baseline_name not in results:
         available = ", ".join(ordered(results))
         raise ValueError(f"Baseline {baseline_name!r} is not in the results (available: {available})")
@@ -39,7 +37,7 @@ def relative_to_one_baseline(results: BACKEND_RESULTS, baseline_name="LLVM") -> 
 
 
 def relative_to_baseline(results: BACKEND_RESULTS, baseline_results: BACKEND_RESULTS) -> MEDIAN_BACKEND_RESULT:
-    """Every backend relative to the same backend in baseline_results"""
+    """Every backend relative to backend provided in baseline"""
     relative_results = {}
     for backend, series in results.items():
         if backend not in baseline_results:
@@ -73,7 +71,6 @@ def strip_prefix(results, prefix):
             for backend, series in results.items()}
 
 def filter_by_type(elements, runs, ty):
-    # Exact type, BackendTime is a subclass of CompileTime
     return [result for result, run in zip(elements, runs) if type(run) is ty]
 
 

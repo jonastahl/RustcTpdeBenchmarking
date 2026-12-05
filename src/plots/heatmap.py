@@ -18,15 +18,6 @@ COLUMN_LABELS = {"rotation": 45, "ha": "left", "va": "bottom", "rotation_mode": 
 
 def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, limits=None, row_groups=None,
                      shared_runs=()):
-    """results are the ratios of every run ({backend: {benchmark: ratio}}, e.g. data.relative_to_one_baseline), runs
-    name them. Every benchmark is a row (alphabetically, ignoring case), every run and backend a column, the backend
-    names above and the run names below the columns. The first row is the average of each column (geometric mean).
-
-    limits: (low, high) ratio of the color scale, by default symmetric at the 98th percentile of the changes.
-    extra: shares between 0 and 1 of every run ({benchmark: share}), drawn as own columns after the heatmap.
-    row_groups: {row: group}, the rows of a group are kept together and the group is named left of them. The runs in
-    shared_runs have the same value in all rows of a group, it is written once per group (see
-    data.compile_runtime_runs)."""
     results, runs = list(results), list(runs)
     df = build_dataframe(results, runs)
     if df.empty:
@@ -114,7 +105,6 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
 
 
 def cell_text(value):
-    """The ratio (as logarithm) as change in % without decimals"""
     if np.isnan(value):
         return ""
     change = round((math.exp(value) - 1) * 100)
@@ -122,8 +112,6 @@ def cell_text(value):
 
 
 def style_axes(ax, top_labels, bottom_labels=(), bottom_widths=()):
-    """The labels of a heatmap: top_labels above every column, bottom_labels below groups of columns as wide as
-    bottom_widths, with ticks between the groups."""
     ax.set_xlabel("")
     ax.set_ylabel("")
     ax.grid(False)
@@ -139,7 +127,6 @@ def style_axes(ax, top_labels, bottom_labels=(), bottom_widths=()):
 
 
 def label_groups(ax, groups):
-    """The groups (one per row after the average row) left of the row labels, with ticks between them."""
     bounds = [1] + [row + 1 for row in range(1, len(groups)) if groups[row] != groups[row - 1]] + [len(groups) + 1]
     names = [groups[start - 1] for start in bounds[:-1]]
     left = ax.secondary_yaxis("left")
