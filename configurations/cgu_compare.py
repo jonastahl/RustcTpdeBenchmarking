@@ -22,7 +22,6 @@ def evaluate(results):
     runs = list(get_runs())
     by_settings = {(run.cores, run.cgu): result for run, result in zip(runs, results)}
 
-    # Every backend with CGU relative to itself with BASELINE_CGU
     generate_heatmap("cgu_compare_backend_heatmap",
                      [relative_to_baseline(by_settings[(cores, CGU)], by_settings[(cores, BASELINE_CGU)])
                       for cores in CORES],

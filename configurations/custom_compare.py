@@ -3,7 +3,6 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import Wrapper
 from src.runs import BackendTime
 
-# Each custom variant with the stock variant it is compared with
 PAIRS = {"Custom LLVM": "LLVM", "Custom TPDE": "TPDE"}
 BACKENDS = (*PAIRS.values(), *PAIRS)
 
@@ -17,8 +16,6 @@ def get_runs():
 
 
 def relative_results(results):
-    """The results of the runs of one kind (one per entry of CORES) for generate_heatmap, every custom variant relative
-    to its stock variant on the same number of cores."""
     return [{custom: relative(result.get(custom, {}), result.get(stock, {})) for custom, stock in PAIRS.items()}
             for result in results]
 
