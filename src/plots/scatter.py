@@ -3,35 +3,42 @@ import statistics
 
 from matplotlib.ticker import FixedLocator
 
-from src.plots.config import BACKEND_COLORS, NEUTRAL, SURFACE, TEXT_SECONDARY
-from src.plots.data import relative_to_one_baseline, strip_prefix
+from src.plots.config import BACKEND_COLORS, OTHER_COLORS, SURFACE, TEXT_SECONDARY
 from src.plots.helpers import ordered, panels, percent, ratio_axis, save
 
+# Markers of the names that aren't backends, in the order of OTHER_COLORS
+OTHER_MARKERS = ["o", "s", "^", "D", "v"]
 
-def generate_compile_runtime_scatter(plot_name, title, compiletimes, runtimes, settings, groups, relative="LLVM",
-                                     prefix="", compile_label="Backend compile time"):
-    fig, axes = panels(len(settings), width=4, height=3.4, sharex=False, sharey=False)
-    print(f"{compile_label} and runtime (geometric mean relative to {relative}):")
-    benchmarks = {benchmark for names in groups.values() for benchmark in names}
-    for ax, setting, compiletime, runtime in zip(axes, settings, compiletimes, runtimes):
-        compiletime = {backend: {group: samples for group, samples in series.items() if group in groups}
-                       for backend, series in strip_prefix(compiletime, prefix).items()}
-        runtime = {backend: {benchmark: samples for benchmark, samples in series.items() if benchmark in benchmarks}
-                   for backend, series in runtime.items()}
-        compile_ratios = relative_to_one_baseline(compiletime, relative)
-        runtime_ratios = relative_to_one_baseline(runtime, relative)
 
-        for backend in ordered(set(compile_ratios) & set(runtime_ratios)):
-            if not compile_ratios[backend] or not runtime_ratios[backend]:
+def generate_scatter(plot_name, xs, ys, titles, x_label, y_label, baseline):
+    """A panel per title with a point for every name in both xs and ys of the panel ({name: {benchmark: ratio}}, e.g.
+    data.relative_to_one_baseline), at the geometric mean of its ratios. x_label and y_label name what the ratios are
+    of, baseline what they are relative to. Backends have their color, other names (e.g. settings) get one of
+    OTHER_COLORS."""
+    names = ordered(dict.fromkeys(name for x in xs for name in x))
+    others = [name for name in names if name not in BACKEND_COLORS]
+
+    def style(name):
+        if name in BACKEND_COLORS:
+            return {"color": BACKEND_COLORS[name], "marker": "o"}
+        index = others.index(name) % len(OTHER_COLORS)
+        return {"color": OTHER_COLORS[index], "marker": OTHER_MARKERS[index]}
+
+    fig, axes = panels(len(titles), width=4, height=3.4, sharex=False, sharey=False)
+    print(f"{x_label} and {y_label.lower()} (geometric mean relative to {baseline}):")
+    for ax, title, x, y in zip(axes, titles, xs, ys):
+        for name in names:
+            if not x.get(name) or not y.get(name):
                 continue
-            x = statistics.geometric_mean(compile_ratios[backend].values())
-            y = statistics.geometric_mean(runtime_ratios[backend].values())
-            ax.scatter([x], [y], s=36, color=BACKEND_COLORS.get(backend, NEUTRAL), label=backend, zorder=3)
-            print(f"  {setting or '':>8} {backend:>24}: compile {percent(x)}, runtime {percent(y)}")
+            x_mean = statistics.geometric_mean(x[name].values())
+            y_mean = statistics.geometric_mean(y[name].values())
+            ax.scatter([x_mean], [y_mean], s=36, label=name, zorder=3, **style(name))
+            print(f"  {title:>24} {name:>24}: {x_label.lower()} {percent(x_mean)}, "
+                  f"{y_label.lower()} {percent(y_mean)}")
 
         # The baseline at 1/1 with dashed lines through it
         ax.scatter([1], [1], marker="o", s=36, facecolor=SURFACE, edgecolor=TEXT_SECONDARY, linewidth=1.2, zorder=3,
-                   label=f"{relative} (baseline)")
+                   label=f"{baseline} (baseline)")
         ax.axhline(1, color=TEXT_SECONDARY, linestyle="--", linewidth=1, zorder=1)
         ax.axvline(1, color=TEXT_SECONDARY, linestyle="--", linewidth=1, zorder=1)
         ax.margins(0.08)
@@ -48,16 +55,15 @@ def generate_compile_runtime_scatter(plot_name, title, compiletimes, runtimes, s
         ax.xaxis.set_major_locator(FixedLocator(sorted(ticks)))
 
         ax.grid(True, axis="both")
-        if len(settings) > 1:
-            ax.set_title(setting, fontweight="normal")
-        ax.set_xlabel(f"{compile_label} relative to {relative}")
-        ax.set_ylabel(f"Runtime relative to {relative}")
+        if len(titles) > 1:
+            ax.set_title(title, fontweight="normal")
+        ax.set_xlabel(f"{x_label} relative to {baseline}")
+        ax.set_ylabel(f"{y_label} relative to {baseline}")
 
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, title="Backend", loc="outside right upper")
-    if len(settings) > 1:
-        fig.suptitle(title, fontweight="bold", fontsize=10)
-    else:
-        # Over the panel, the figure is wider because of the legend
-        axes[0].set_title(title)
+    # Every name once, also if it's missing in the first panel
+    legend = {}
+    for ax in axes:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            legend.setdefault(label, handle)
+    fig.legend(legend.values(), legend.keys(), loc="outside right upper")
     save(fig, plot_name)
