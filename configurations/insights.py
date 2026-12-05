@@ -1,4 +1,6 @@
-from src.plots import Wrapper, generate_heatmap, generate_heatmap_self_perf, self_perf_results
+from src.plots.data import relative_to_one_baseline, self_perf_extract_phase
+from src.plots.heatmap import generate_heatmap
+from src.plots.helpers import Wrapper
 from src.runs import SelfProfile
 
 BACKENDS = ("LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE LLVM", "Cranelift")
@@ -19,15 +21,12 @@ def get_runs():
 
 
 def evaluate(results):
+    phases = [relative_to_one_baseline(self_perf_extract_phase(results[0], phase)) for phase in PHASES]
+    runs = [Wrapper(phase) for phase in PHASES]
+
     # All phases together
-    generate_heatmap_self_perf("insights_phases_heatmap",
-                               "Compiler phases relative to LLVM -O0",
-                               results[0],
-                               list(PHASES),
-                               limits=(0.05, 1.1))
+    generate_heatmap("insights_phases_heatmap", phases, runs, limits=(0.05, 1.1))
 
     # Each phase separately
-    for phase, name in PHASES.items():
-        generate_heatmap(f"insights_{name}_heatmap",
-                         f"{phase} relative to LLVM -O0",
-                         self_perf_results(results[0], phase), [Wrapper(phase)])
+    for name, result, run in zip(PHASES.values(), phases, runs):
+        generate_heatmap(f"insights_{name}_heatmap", [result], [run])

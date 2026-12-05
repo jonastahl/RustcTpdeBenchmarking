@@ -11,13 +11,12 @@ configurations."""
 import argparse
 import importlib
 import shutil
-from pathlib import Path
 
+from src.config import ROOT
 from src.helper import TMP_DIR
 from src.jobs import Jobs
 from src.setup import run_setup
 
-ROOT = Path(__file__).resolve().parent
 CONFIG_DIR = ROOT / "configurations"
 
 def detect_configs():

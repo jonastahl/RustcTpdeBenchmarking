@@ -4,12 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.config import RT_PREFIX, EX_COMPILE_TESTS, BACKENDS, COMPILE_ITERATIONS, DEV_PROFILE, RUNTIME_ITERATIONS, \
-    EX_RUNTIME_TESTS
+    EX_RUNTIME_TESTS, ROOT
 from src.helper import run_task
 from src.runs import CompileTimeConfig, RunTimeConfig
 from src.sections import CARGO_CONFIGS as SECTION_CONFIGS, Tracker, remove_sections
 
-ROOT = Path(__file__).resolve().parent.parent
 COLLECTOR_ROOT = ROOT / "deps/rustc-perf/collector"
 RUNTIME_BENCH_ROOT = COLLECTOR_ROOT / "runtime-benchmarks"
 COMPILE_BENCH_ROOT = COLLECTOR_ROOT / "compile-benchmarks"
