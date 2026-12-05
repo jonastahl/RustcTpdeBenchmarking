@@ -53,10 +53,7 @@ BACKEND_COLORS = {
     "Cranelift": "#e87ba4",
 }
 
-##### STATISTICS #####
-
-# Resamples of the bootstrapped confidence intervals
-BOOTSTRAP_SAMPLES = 10000
+##### RATIO AXES #####
 
 # Ratio axes that span more than a factor of WIDE_RANGE get these ticks, evenly spread on the log scale
 WIDE_RANGE = 2.5

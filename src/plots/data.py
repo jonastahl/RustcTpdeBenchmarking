@@ -57,7 +57,7 @@ def build_dataframe(results: list[MEDIAN_BACKEND_RESULT], runs) -> DataFrame:
     return pd.DataFrame(rows, columns=["Run", "Backend", "Benchmark", "Ratio"])
 
 
-def self_perf_extract_phase(results, phase) -> RESULT:
+def self_perf_extract_phase(results, phase) -> BACKEND_RESULTS:
     """Extract results for a single phase to have the same representation"""
     merged = {}
     for benchmark, data in results.items():

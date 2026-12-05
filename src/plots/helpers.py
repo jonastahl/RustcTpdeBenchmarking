@@ -2,12 +2,11 @@ import math
 import re
 
 import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib.textpath import TextPath
 from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullLocator
 
 from src.plots import config
-from src.plots.config import BACKEND_ORDER, BOOTSTRAP_SAMPLES, WIDE_RANGE, WIDE_TICKS
+from src.plots.config import BACKEND_ORDER, WIDE_RANGE, WIDE_TICKS
 
 
 class Wrapper:
@@ -101,13 +100,3 @@ def ratio_axis(ax, axis="y"):
     target.set_major_formatter(FuncFormatter(lambda ratio, _: percent(ratio)))
     target.set_minor_locator(NullLocator())
 
-
-##### STATISTICS #####
-
-def geomean_ci(values):
-    """Geometric mean and its 95% confidence interval, bootstrapped over the values (benchmarks)."""
-    logs = np.log(np.asarray(values, dtype=float))
-    rng = np.random.default_rng(0)
-    means = logs[rng.integers(0, len(logs), (BOOTSTRAP_SAMPLES, len(logs)))].mean(axis=1)
-    low, high = np.percentile(means, [2.5, 97.5])
-    return math.exp(logs.mean()), math.exp(low), math.exp(high)
