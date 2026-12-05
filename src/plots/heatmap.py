@@ -1,19 +1,23 @@
 """Heatmap: a row per benchmark, a column per run and backend, the cells are ratios (see data.py) shown as change in %."""
+import itertools
 import math
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.patches import Rectangle
 from matplotlib.ticker import FuncFormatter
 
 from src.plots.config import (AVERAGE_ROW, DIVERGING, HEATMAP_CBAR_WIDTH, HEATMAP_CELL_FONTSIZE, HEATMAP_CELL_HEIGHT,
-                              HEATMAP_CELL_WIDTH, HEATMAP_FONTSIZE, HEATMAP_LINE, SEQUENTIAL, SURFACE)
+                              HEATMAP_CELL_WIDTH, HEATMAP_FONTSIZE, HEATMAP_LINE, HEATMAP_RUN_LINE, SEQUENTIAL, SURFACE, TEXT)
 from src.plots.data import build_dataframe
-from src.plots.helpers import ordered, percent, ratio_ticks, save, text_width
+from src.plots.helpers import ordered, percent, ratio_ticks, save, text_color
 
 # The column labels above the cells
 COLUMN_LABELS = {"rotation": 45, "ha": "left", "va": "bottom", "rotation_mode": "anchor"}
+# Points between the lines of the run names
+HEADER_LINE = 1.4 * (HEATMAP_FONTSIZE + 1)
 
 
 def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, limits=None, row_groups=None,
@@ -43,12 +47,20 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
         average[shared] = table[shared].groupby(group).mean().mean()
     table = pd.concat([average.to_frame(AVERAGE_ROW).T, table])
 
+    # The groups with several rows as (first row, number of rows), the average is row 0. Their cells in the shared
+    # runs are merged into one.
+    spans, start = [], 1
+    for _, rows in itertools.groupby(table.index[1:], key=group):
+        count = len(list(rows))
+        if count > 1:
+            spans.append((start, count))
+        start += count
+    merged = [columns.index(column) for column in shared]
+
     annot = table.map(cell_text)
-    # The shared value only in the middle row of each group
-    if shared:
-        for rows in table.index[1:].groupby([group(row) for row in table.index[1:]]).values():
-            for row in rows.drop(rows[len(rows) // 2]):
-                annot.loc[row, shared] = ""
+    for x in merged:
+        for start, count in spans:
+            annot.iloc[start:start + count, x] = ""
 
     if limits:
         low, high = math.log(limits[0]), math.log(limits[1])
@@ -75,14 +87,15 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
                 center=0, vmin=low, vmax=high,
                 cbar_kws={"format": FuncFormatter(lambda v, _: percent(math.exp(v))),
                           "ticks": [math.log(tick) for tick in ticks]})
-    # The run names only if there are several
-    style_axes(ax, [backend for _, backend in columns], run_labels if len(run_labels) > 1 else [],
-               [sum(column[0] == run for column in columns) for run in run_labels])
+    label_columns(ax, [backend for _, backend in columns])
     ax.tick_params(axis="y", labelsize=HEATMAP_FONTSIZE, length=0)
     ax.get_yticklabels()[0].set_fontweight("bold")
     cbar_ax.tick_params(labelsize=HEATMAP_FONTSIZE)
-    if row_groups:
-        label_groups(ax, [group(row) for row in table.index[1:]])
+    merge_cells(ax, table, merged, spans)
+    # Lines between the columns of the runs, over the height of the cells
+    widths = [sum(column[0] == run for column in columns) for run in run_labels]
+    for x in np.cumsum(widths)[:-1]:
+        ax.axvline(x, color=TEXT, linewidth=HEATMAP_RUN_LINE)
 
     if extra:
         shares = pd.DataFrame({run.display_name(): pd.Series(values, dtype=float) for run, values in zip(runs, extra)})
@@ -93,13 +106,19 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
         sns.heatmap(shares, annot=shares.map(lambda v: "" if np.isnan(v) else f"{v * 100:.0f}%"), fmt="",
                     annot_kws={"fontsize": HEATMAP_CELL_FONTSIZE}, linewidths=HEATMAP_LINE, linecolor=SURFACE,
                     cmap=SEQUENTIAL, vmin=0, vmax=1, cbar=False, yticklabels=False, ax=extra_ax)
-        # The runs above the columns and the title below, or the title above a single column
-        if len(run_labels) > 1:
-            style_axes(extra_ax, run_labels)
-            extra_ax.xaxis.set_label_position("bottom")
-            extra_ax.set_xlabel(extra_title or "", fontsize=HEATMAP_FONTSIZE + 1)
-        else:
-            style_axes(extra_ax, [extra_title or ""])
+        # A column per run under the title, or just the title over a single column
+        label_columns(extra_ax, distinct_parts(run_labels) if len(run_labels) > 1 else [extra_title or ""])
+
+    # The runs above their columns, only if there are several
+    if len(run_labels) > 1:
+        renderer = fig.canvas.get_renderer()
+        axes = [ax, extra_ax] if extra else [ax]
+        # Points from the top of the cells to the top of the column labels
+        offset = max(label.get_window_extent(renderer).y1 for axis in axes for label in axis.get_xticklabels())
+        offset = (offset - ax.get_window_extent(renderer).y1) * 72 / fig.dpi + 4
+        header(ax, [name.split(", ") for name in distinct_parts(run_labels)], widths, offset)
+        if extra:
+            header(extra_ax, [[extra_title or ""]], [len(run_labels)], offset)
 
     save(fig, plot_name)
 
@@ -111,30 +130,51 @@ def cell_text(value):
     return "0" if change == 0 else f"{change:+d}"
 
 
-def style_axes(ax, top_labels, bottom_labels=(), bottom_widths=()):
+def distinct_parts(names):
+    """The names without the comma separated parts all of them share (e.g. the default settings of the runs)"""
+    parts = [name.split(", ") for name in names]
+    common = set.intersection(*map(set, parts))
+    return [", ".join(part for part in name if part not in common) for name in parts]
+
+
+def label_columns(ax, labels):
+    """Labels above every column of the heatmap ax"""
     ax.set_xlabel("")
     ax.set_ylabel("")
     ax.grid(False)
     ax.xaxis.tick_top()
-    ax.set_xticks(np.arange(len(top_labels)) + 0.5, top_labels, fontsize=HEATMAP_FONTSIZE, **COLUMN_LABELS)
-    if bottom_labels:
-        bounds = np.cumsum([0, *bottom_widths])
-        bottom = ax.secondary_xaxis("bottom")
-        bottom.set_xticks((bounds[:-1] + bounds[1:]) / 2, bottom_labels, fontsize=HEATMAP_FONTSIZE + 1)
-        bottom.set_xticks(bounds[1:-1], minor=True)
-        bottom.tick_params(which="minor", length=12)
-        bottom.spines["bottom"].set_visible(False)
+    ax.set_xticks(np.arange(len(labels)) + 0.5, labels, fontsize=HEATMAP_FONTSIZE, **COLUMN_LABELS)
 
 
-def label_groups(ax, groups):
-    bounds = [1] + [row + 1 for row in range(1, len(groups)) if groups[row] != groups[row - 1]] + [len(groups) + 1]
-    names = [groups[start - 1] for start in bounds[:-1]]
-    left = ax.secondary_yaxis("left")
-    # Outside of the row labels
-    offset = max(text_width(label.get_text(), HEATMAP_FONTSIZE) for label in ax.get_yticklabels()) * 72 + 6
-    left.spines["left"].set_position(("outward", offset))
-    left.spines["left"].set_visible(False)
-    left.set_yticks([(start + end) / 2 for start, end in zip(bounds, bounds[1:])], names, fontsize=HEATMAP_FONTSIZE + 1)
-    left.set_yticks(bounds[1:-1], minor=True)
-    left.tick_params(which="major", length=0)
-    left.tick_params(which="minor", length=6)
+def header(ax, names, widths, offset):
+    """The names over their groups of columns (as wide as widths), offset points above the cells. The parts of the
+    names are stacked, consecutive groups that start with the same parts get them once over all of them (e.g. the
+    cores over the threads)."""
+    levels = max(map(len, names))
+    bounds = np.cumsum([0, *widths])
+    for level in range(levels):
+        prefix = lambda index: names[index][:level + 1]
+        start = 0
+        for end in range(1, len(names) + 1):
+            if end < len(names) and prefix(end) == prefix(start):
+                continue
+            label = names[start][level] if level < len(names[start]) else ""
+            ax.annotate(label, xy=((bounds[start] + bounds[end]) / 2, 1), xycoords=("data", "axes fraction"),
+                        xytext=(0, offset + (levels - 1 - level) * HEADER_LINE), textcoords="offset points",
+                        ha="center", va="bottom", fontsize=HEATMAP_FONTSIZE + 1, annotation_clip=False)
+            start = end
+
+
+def merge_cells(ax, table, columns, spans):
+    """Draws the cells of the columns (indices) in every span of rows (first row, number of rows) as one, with the
+    value of their first row"""
+    mesh = ax.collections[0]
+    for x in columns:
+        for start, count in spans:
+            values = table.iloc[start:start + count, x].dropna()
+            if values.empty:
+                continue
+            color = mesh.cmap(mesh.norm(values.iloc[0]))
+            ax.add_patch(Rectangle((x, start), 1, count, facecolor=color, edgecolor=SURFACE, linewidth=HEATMAP_LINE))
+            ax.text(x + 0.5, start + count / 2, cell_text(values.iloc[0]), ha="center", va="center",
+                    fontsize=HEATMAP_CELL_FONTSIZE, color=text_color(color))

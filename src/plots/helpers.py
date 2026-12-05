@@ -2,7 +2,7 @@ import math
 import re
 
 import matplotlib.pyplot as plt
-from matplotlib.textpath import TextPath
+import seaborn as sns
 from matplotlib.ticker import FixedLocator, FuncFormatter, MaxNLocator, NullLocator
 
 from src.plots import config
@@ -49,9 +49,10 @@ def ordered(names):
     """Sort backends by order in config"""
     return sorted(names, key=lambda name: BACKEND_ORDER.index(name) if name in BACKEND_ORDER else len(BACKEND_ORDER))
 
-def text_width(text, fontsize):
-    """Width of the text in inches with the default font."""
-    return TextPath((0, 0), text, size=fontsize).get_extents().width / 72
+def text_color(background):
+    """Text color depending on the background"""
+    return ".15" if sns.utils.relative_luminance(background) > 0.408 else "w"
+
 
 def percent(ratio):
     """The ratio as change in %, with one decimal for small changes that aren't whole."""
