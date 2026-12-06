@@ -48,6 +48,8 @@ fi
 prev=""
 crate=""
 for arg in "$@"; do
+  # we always pass this to llvm otherwise he thinks that cranelift builds without std, which leads to a crash
+  [[ $arg == --emit=llvm-ir ]] && exec "$LLVM_RUSTC" "$@"
   [[ $prev == --crate-name ]] && crate=$arg
   prev=$arg
 done
@@ -165,9 +167,11 @@ PROJECTS = [
         name="turso",
         binary="tursodb",
         cargo_args=["-p", "turso_cli"],
-        # TPDE lacks the AES-NI intrinsics, and the branches crate doesn't build on our nightly
+        # TPDE some intrinsics, we can prevent them with those configs
+        # REPORT_STABLE: we trick it into thinking it's not on NIGHTLY
+        # -> then it doesn't compile an abort which no longer exists in the current nightly version
         env={"RUSTFLAGS": "--cfg rustix_use_libc --cfg aes_force_soft --cfg polyval_force_soft", "REPORT_STABLE": "1"},
-        # SIMD intrinsics TPDE lacks
+        # More missing SIMD intrinsics, no fallback so we use LLVM
         llvm_crates=["tantivy_bitpacker", "rand_chacha", "aes", "simdutf8"],
         workloads=[
             turso_tpc("tpc-h", "tpch", "dbgen", TURSO_PERF / "tpc-h" / "queries", TPCH_QUERIES),
