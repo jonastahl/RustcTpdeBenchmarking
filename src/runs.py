@@ -153,7 +153,7 @@ class SelfProfile(CompileTimeConfig):
         selected = {}
         for benchmark in self.benchmarks:
             data = results["self_profile"][self.key].get(benchmark, {"phases": {}, "ir_size": {}})
-            selected["benchmark"] = {
+            selected[benchmark] = {
                 "phases": {name: data["phases"][name] for name in self.backends if name in data["phases"]},
                 "ir_size": data["ir_size"] if self.ir_size else None,
             }
