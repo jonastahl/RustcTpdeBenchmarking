@@ -4,7 +4,7 @@ from src.plots.helpers import Wrapper
 from src.runs import SelfProfile
 
 BACKENDS = ("LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE LLVM", "Cranelift")
-BENCHMARKS = ("cranelift-codegen-0.119.0", "coercions", "include-blob", "large-workspace", "ripgrep-14.1.1", "tt-muncher")
+BENCHMARKS = ("cranelift-codegen-0.119.0", "coercions", "ctfe-stress-5", "include-blob", "large-workspace", "ripgrep-14.1.1", "tt-muncher")
 
 PHASES = {
     "IR generation crate": "ir_gen_crate",
