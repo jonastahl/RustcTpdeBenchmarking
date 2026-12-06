@@ -17,7 +17,7 @@ def update_modules():
     Additionally, we also initialize everything recursively if needed"""
 
     OWN_MODULES = ["deps/rust", "deps/RustcTpde"]
-    OTHER_MODULES = ["deps/rustc-perf", "deps/wasmtime", "deps/sightglass"]
+    OTHER_MODULES = ["deps/rustc-perf", "deps/wasmtime", "deps/sightglass", "deps/turso", "deps/rustfish"]
 
     run_task("Loading own submodules",
              ["git", "submodule", "update", "--init", "--remote", "--", *OWN_MODULES])

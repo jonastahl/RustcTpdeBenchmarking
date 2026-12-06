@@ -75,11 +75,13 @@ def filter_by_type(elements, runs, ty):
 
 
 def compile_runtime_runs(compiletimes: list[MEDIAN_BACKEND_RESULT], runtimes: list[MEDIAN_BACKEND_RESULT], settings,
-                         groups: dict[str, list[str]], prefix="", compile_label="Compile time"):
+                         groups: dict[str, list[str]], prefix="", compile_label="Compile time", compile_runs=None,
+                         runtime_runs=None):
     """The compile time and runtime of the runtime benchmarks as (results, runs, row_groups, shared_runs) for
     generate_heatmap, a compile time and a runtime run for each of the settings (names of the runs). compiletimes are
     the results of the copies of the groups, named prefix + group, runtimes the results of their benchmarks, groups
-    maps each group to its benchmarks. compile_label names the compile time runs.
+    maps each group to its benchmarks. compile_label names the compile time runs. compile_runs and runtime_runs are
+    the runs of the results (if any), their fallbacks to LLVM are marked.
 
     Every runtime benchmark is a row, named after the benchmark (the names are unique among all groups), row_groups
     names its group. The compile time is of the whole group, so it is the same in all rows of the group
@@ -88,14 +90,19 @@ def compile_runtime_runs(compiletimes: list[MEDIAN_BACKEND_RESULT], runtimes: li
     if len(set(rows.values())) < len(rows):
         raise ValueError("Runtime benchmark names are not unique among the groups")
     row_groups = {row: group for (group, _), row in rows.items()}
+    compile_fallbacks = [run.fallbacks() for run in compile_runs] if compile_runs else [{}] * len(settings)
+    runtime_fallbacks = [run.fallbacks() for run in runtime_runs] if runtime_runs else [{}] * len(settings)
     results, runs, shared_runs = [], [], []
-    for setting, compiletime, runtime in zip(settings, compiletimes, runtimes):
+    for setting, compiletime, runtime, compile_fallback, runtime_fallback in zip(
+            settings, compiletimes, runtimes, compile_fallbacks, runtime_fallbacks):
         compiletime = strip_prefix(compiletime, prefix)
         results.append({backend: {row: series[group] for (group, _), row in rows.items() if group in series}
                         for backend, series in compiletime.items()})
-        runs.append(Wrapper(f"{compile_label}, {setting}" if setting else compile_label))
+        runs.append(Wrapper(f"{compile_label}, {setting}" if setting else compile_label,
+                            {backend: {row for (group, _), row in rows.items() if prefix + group in benchmarks}
+                             for backend, benchmarks in compile_fallback.items()}))
         shared_runs.append(runs[-1].display_name())
         results.append({backend: {row: series[benchmark] for (_, benchmark), row in rows.items() if benchmark in series}
                         for backend, series in runtime.items()})
-        runs.append(Wrapper(f"Runtime, {setting}" if setting else "Runtime"))
+        runs.append(Wrapper(f"Runtime, {setting}" if setting else "Runtime", runtime_fallback))
     return results, runs, row_groups, shared_runs

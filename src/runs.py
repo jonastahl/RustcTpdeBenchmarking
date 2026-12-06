@@ -62,6 +62,12 @@ class CompileTime(CompileTimeConfig):
         data = results["compiletime"][self.key]
         return {name: data[name] for name in self.backends if name in data}
 
+    def fallbacks(self):
+        """{backend: {benchmarks whose measured crate TPDE LLVM compiled partly with LLVM}}"""
+        from src.fallbacks import compiletime_fallbacks
+        return {name: benchmarks for name, benchmarks in compiletime_fallbacks(self.key).items()
+                if name in self.backends}
+
 @dataclass(frozen=True)
 class BackendTime(CompileTime):
     """Wall-time of the backend time of compiletime tests
@@ -106,6 +112,11 @@ class RunTime(RunTimeConfig):
     def extract_results(self, results):
         data = results["runtime"][self.key]
         return {name: data[name] for name in self.backends if name in data}
+
+    def fallbacks(self):
+        """{backend: {benchmarks of which TPDE LLVM compiled any crate partly with LLVM}}"""
+        from src.fallbacks import runtime_fallbacks
+        return {name: benchmarks for name, benchmarks in runtime_fallbacks(self.key).items() if name in self.backends}
 
 
 @dataclass(frozen=True)

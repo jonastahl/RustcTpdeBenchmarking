@@ -17,3 +17,6 @@
 [submodule "deps/turso"]
 	path = deps/turso
 	url = https://github.com/tursodatabase/turso
+[submodule "deps/rustfish"]
+	path = deps/rustfish
+	url = https://github.com/syzygy1/Rustfish

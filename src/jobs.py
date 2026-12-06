@@ -1,5 +1,6 @@
 from src.benchmark_results import compiletime_results, runtime_results
 from src.benchmarks import run_compiletime_benchmark, BackendTask, run_runtime_benchmark
+from src.fallbacks import check_fallbacks
 from src.runs import CompileTime, SelfProfile, RunTime, CompileTimeConfig, RunTimeConfig
 from src.sections import section_codegen_results
 from src.self_profile import run_self_profile, self_profile_results
@@ -39,6 +40,15 @@ class Jobs:
         for config, profiles in self.self_profiles.items():
             for backend, (benchmarks, ir_size) in profiles.items():
                 run_self_profile(self.task(backend), benchmarks, ir_size, config)
+
+        checks = {}
+        for config, backends in self.compiletime.items():
+            checks.setdefault((config.suite, config.cgu), (config, set()))[1].update(backends)
+        for config, backends in self.runtime.items():
+            checks.setdefault(("runtime", config.cgu), (CompileTimeConfig(suite="runtime", cgu=config.cgu), set()))[1] \
+                .update(backends)
+        for config, backends in checks.values():
+            check_fallbacks([self.task(backend) for backend in backends], config)
 
     def results(self):
         """Prints the results of all jobs and returns them, in the same structure as the jobs."""

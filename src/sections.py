@@ -96,7 +96,8 @@ def section_codegen_results(db: str, config: CompileTimeConfig, backends: set[st
                          if CODEGEN in sections and not benchmark.startswith(tuple(EX_COMPILE_TESTS))}
                for backend, series in stored.items()
                if backend in backends}
-    print_table(results, f"Section {CODEGEN} ", BASELINE)
+    from src.fallbacks import compiletime_fallbacks
+    print_table(results, f"Section {CODEGEN} ", BASELINE, marked=compiletime_fallbacks(config))
     return results
 
 

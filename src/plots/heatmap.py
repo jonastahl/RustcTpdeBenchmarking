@@ -11,6 +11,7 @@ from matplotlib.ticker import FuncFormatter
 
 from src.plots.config import (AVERAGE_ROW, DIVERGING, HEATMAP_CBAR_WIDTH, HEATMAP_CELL_FONTSIZE, HEATMAP_CELL_HEIGHT,
                               HEATMAP_CELL_WIDTH, HEATMAP_FONTSIZE, HEATMAP_LINE, HEATMAP_RUN_LINE, SEQUENTIAL, SURFACE, TEXT)
+from src.helper import FALLBACK_MARK, FALLBACK_NOTE
 from src.plots.data import build_dataframe
 from src.plots.helpers import ordered, percent, ratio_ticks, save, text_color
 
@@ -57,7 +58,15 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
         start += count
     merged = [columns.index(column) for column in shared]
 
+    # The cells for which TPDE fell back to LLVM as (row, column) indices, not the average
+    fallbacks = {(run.display_name(), backend): benchmarks for run in runs if hasattr(run, "fallbacks")
+                 for backend, benchmarks in run.fallbacks().items()}
+    marked = {(y, x) for x, column in enumerate(columns) for y, row in enumerate(table.index)
+              if y > 0 and row in fallbacks.get(column, ()) and not np.isnan(table.iat[y, x])}
+
     annot = table.map(cell_text)
+    for y, x in marked:
+        annot.iat[y, x] += FALLBACK_MARK
     for x in merged:
         for start, count in spans:
             annot.iloc[start:start + count, x] = ""
@@ -91,7 +100,11 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
     ax.tick_params(axis="y", labelsize=HEATMAP_FONTSIZE, length=0)
     ax.get_yticklabels()[0].set_fontweight("bold")
     cbar_ax.tick_params(labelsize=HEATMAP_FONTSIZE)
-    merge_cells(ax, table, merged, spans)
+    merge_cells(ax, table, merged, spans, marked)
+    if marked:
+        ax.annotate(f"{FALLBACK_MARK} {FALLBACK_NOTE}", xy=(0, 0), xycoords="axes fraction", xytext=(0, -4),
+                    textcoords="offset points", ha="left", va="top", fontsize=HEATMAP_FONTSIZE,
+                    annotation_clip=False)
     # Lines between the columns of the runs, over the height of the cells
     widths = [sum(column[0] == run for column in columns) for run in run_labels]
     for x in np.cumsum(widths)[:-1]:
@@ -165,9 +178,9 @@ def header(ax, names, widths, offset):
             start = end
 
 
-def merge_cells(ax, table, columns, spans):
+def merge_cells(ax, table, columns, spans, marked=()):
     """Draws the cells of the columns (indices) in every span of rows (first row, number of rows) as one, with the
-    value of their first row"""
+    value of their first row, marked if one of its cells (row, column) is"""
     mesh = ax.collections[0]
     for x in columns:
         for start, count in spans:
@@ -176,5 +189,6 @@ def merge_cells(ax, table, columns, spans):
                 continue
             color = mesh.cmap(mesh.norm(values.iloc[0]))
             ax.add_patch(Rectangle((x, start), 1, count, facecolor=color, edgecolor=SURFACE, linewidth=HEATMAP_LINE))
-            ax.text(x + 0.5, start + count / 2, cell_text(values.iloc[0]), ha="center", va="center",
+            mark = FALLBACK_MARK if any((y, x) in marked for y in range(start, start + count)) else ""
+            ax.text(x + 0.5, start + count / 2, cell_text(values.iloc[0]) + mark, ha="center", va="center",
                     fontsize=HEATMAP_CELL_FONTSIZE, color=text_color(color))

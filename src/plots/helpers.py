@@ -10,12 +10,17 @@ from src.plots.config import BACKEND_ORDER, WIDE_RANGE, WIDE_TICKS
 
 
 class Wrapper:
-    """For results not having a run (e.g. phase of self perf)"""
-    def __init__(self, name):
+    """For results not having a run (e.g. phase of self perf)
+    fallbacks: {backend: {benchmarks}} for which TPDE fell back to LLVM (see run.fallbacks())"""
+    def __init__(self, name, fallbacks=None):
         self._name = name
+        self._fallbacks = fallbacks or {}
 
     def display_name(self):
         return self._name
+
+    def fallbacks(self):
+        return self._fallbacks
 
 
 ##### SAVING #####
