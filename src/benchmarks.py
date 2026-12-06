@@ -28,37 +28,40 @@ def run_compiletime_benchmark(backends: list[BackendTask],
         if backend.purge:
             purge_backend(db, backend)
 
-    if config.suite == "runtime":
-        selection = ["--include", RT_PREFIX]
-    else:
-        selection = ["--exclude", ",".join([*EX_COMPILE_TESTS, RT_PREFIX])]
-
     for backend in backends:
-        _, cargo_settings, *_ = BACKENDS[backend.name]
-
         tracker = Tracker(db, backend.name)
         run_task(f"Benchmarking {config.name()}: {backend.name}",
                  [
                      *["taskset", "--cpu-list", f"0-{config.cores - 1}"],
-                     "./target/release/collector", "bench_local",
-                     "--db", db,
-                     "--profiles", "Debug",
-                     "--scenarios", "Full",
-                     "--iterations", str(COMPILE_ITERATIONS),
-                     # The collector does not allow combining both filters
-                     *selection,
-                     *["--frontend-threads", str(config.threads)],
-                     "--id", backend.name,
-                     *[arg for setting in [*DEV_PROFILE, *cargo_settings]
-                       for arg in ("--cargo-config", f"profile.dev.{setting}")],
-                     "--cargo-config", f"profile.dev.codegen-units={config.cgu}",
-                     *[arg for setting in SECTION_CONFIGS for arg in ("--cargo-config", setting)],
-                     variant_wrapper(backend.name)
+                     *compiletime_command(backend.name, config, db, COMPILE_ITERATIONS, variant_wrapper(backend.name),
+                                          extra=[arg for setting in SECTION_CONFIGS for arg in ("--cargo-config", setting)]),
                  ],
                  cwd="deps/rustc-perf",
                  allow_failure=True,
                  on_line=tracker.on_line)
         tracker.finish()
+
+def compiletime_command(backend, config: CompileTimeConfig, db, iterations, rustc, extra=()):
+    if config.suite == "runtime":
+        selection = ["--include", RT_PREFIX]
+    else:
+        selection = ["--exclude", ",".join([*EX_COMPILE_TESTS, RT_PREFIX])]
+    _, cargo_settings, *_ = BACKENDS[backend]
+    return [
+        "./target/release/collector", "bench_local",
+        "--db", db,
+        "--profiles", "Debug",
+        "--scenarios", "Full",
+        "--iterations", str(iterations),
+        *selection,
+        *["--frontend-threads", str(config.threads)],
+        "--id", backend,
+        *[arg for setting in [*DEV_PROFILE, *cargo_settings]
+          for arg in ("--cargo-config", f"profile.dev.{setting}")],
+        "--cargo-config", f"profile.dev.codegen-units={config.cgu}",
+        *extra,
+        rustc,
+    ]
 
 def variant_wrapper(name):
     """wrapper to pass in flags for llvm opts, unused for normal benchmarks"""
@@ -80,12 +83,6 @@ def run_runtime_benchmark(backends: list[BackendTask], config: RunTimeConfig, db
             purge_backend(db, backend)
 
     for backend in backends:
-        _, settings, *_ = BACKENDS[backend.name]
-
-        profile = dict(setting.split("=", 1) for setting in DEV_PROFILE)
-        profile.update(setting.split("=", 1) for setting in settings)
-        profile["codegen-units"] = str(config.cgu)
-
         run_task(f"Benchmarking {config.name()}: {backend.name}",
                  [
                      "./target/release/collector", "bench_runtime_local",
@@ -93,11 +90,19 @@ def run_runtime_benchmark(backends: list[BackendTask], config: RunTimeConfig, db
                      "--id", backend.name,
                      "--iterations", str(RUNTIME_ITERATIONS),
                      *["--exclude", ",".join(EX_RUNTIME_TESTS)],
-                     *[arg for key, value in profile.items() for arg in ("--cargo-config", f"profile.release.{key}={value}")],
+                     *[arg for key, value in runtime_profile(backend.name, config).items()
+                       for arg in ("--cargo-config", f"profile.release.{key}={value}")],
                      variant_wrapper(backend.name)
                  ],
                  cwd="deps/rustc-perf",
                  allow_failure=True)
+
+def runtime_profile(backend, config: RunTimeConfig):
+    _, settings, *_ = BACKENDS[backend]
+    profile = dict(setting.split("=", 1) for setting in DEV_PROFILE)
+    profile.update(setting.split("=", 1) for setting in settings)
+    profile["codegen-units"] = str(config.cgu)
+    return profile
 
 def is_excluded(benchmark, excluded):
     """Whether one of the excluded names is a prefix of the benchmark, the way the collector matches --exclude."""

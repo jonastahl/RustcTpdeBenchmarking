@@ -3,6 +3,7 @@ import io
 
 from src.config import BASELINE, EX_COMPILE_TESTS, EX_RUNTIME_TESTS
 from src.benchmarks import is_excluded
+from src.fallbacks import compiletime_fallbacks, runtime_fallbacks
 from src.helper import print_table, run_task
 from src.runs import CompileTimeConfig, RunTimeConfig
 
@@ -26,7 +27,7 @@ def compiletime_results(db, config: CompileTimeConfig, backends):
 
     results = filter_results(results, backends, EX_COMPILE_TESTS)
 
-    print_table(results, config.name(), BASELINE)
+    print_table(results, config.name(), BASELINE, marked=compiletime_fallbacks(config))
     return results
 
 def runtime_results(db, config: RunTimeConfig, backends):
@@ -48,7 +49,7 @@ def runtime_results(db, config: RunTimeConfig, backends):
 
     results = filter_results(results, backends, EX_RUNTIME_TESTS)
 
-    print_table(results, config.name(), BASELINE)
+    print_table(results, config.name(), BASELINE, marked=runtime_fallbacks(config))
     return results
 
 def parse_results(output) -> dict[str, dict[str, list[float]]]:

@@ -81,11 +81,17 @@ def format_value(value, stdev=None, unit=" ms", signed=False):
     text = f"{value:+.1f}{unit}" if signed else f"{value:.1f}{unit}"
     return text if stdev is None else f"{text} ± {stdev:.1f}{unit}"
 
-def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline = None, transpose = False):
+FALLBACK_MARK = "*"
+FALLBACK_NOTE = "TPDE fell back to LLVM"
+
+def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline = None, transpose = False,
+                marked: Dict[str, set] = None):
     """Prints a table with the first line as a baseline and others relative to this baseline.
     Baseline default is the first column.
     If there are multiple values given, it calculates the median and the stdev
-    Shows an average for every column in the bottom."""
+    Shows an average for every column in the bottom.
+    marked: {column: {rows}} cells with FALLBACK_MARK (TPDE fell back to LLVM)"""
+    marked = marked or {}
 
     if baseline is not None and baseline not in table and table:
         baseline = next(iter(table))
@@ -106,7 +112,11 @@ def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline =
     def cell(col: str, row: str):
         if row not in values[col]:
             return "-"
+        if row in marked.get(col, ()):
+            return f"{FALLBACK_MARK} {plain_cell(col, row)}"
+        return plain_cell(col, row)
 
+    def plain_cell(col: str, row: str):
         (median, stdev) = values[col][row]
         stdev_ms = None if stdev is None else stdev * 1000
 
@@ -148,6 +158,8 @@ def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline =
         if index == 0:
             print(separator)
     print(separator)
+    if any(row in values[col] for col, rows in marked.items() if col in values for row in rows):
+        print(f"{FALLBACK_MARK} {FALLBACK_NOTE}")
 
 def check_names(names, available, kind):
     unknown = [name for name in names if name not in available]
