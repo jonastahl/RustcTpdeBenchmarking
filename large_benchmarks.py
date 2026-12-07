@@ -28,7 +28,7 @@ RESULTS_DIR = DEPS_DIR / "rustc-perf"
 TARGET_DIR = Path(TMP_DIR) / "large"
 SIGHTGLASS = DEPS_DIR / "sightglass" / "benchmarks"
 
-VARIANT_NAMES = ["LLVM", "LLVM O1", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote"]
+VARIANT_NAMES = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "LLVM O1"]
 # Variants whose crates are counted: how many TPDE compiles and how many fall back to LLVM (see count_crates)
 CRATE_COUNT_VARIANTS = ["TPDE", "TPDE LLVM"]
 BASELINE = "LLVM"

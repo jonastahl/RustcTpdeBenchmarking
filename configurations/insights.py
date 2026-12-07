@@ -25,7 +25,7 @@ def evaluate(results):
     runs = [Wrapper(phase) for phase in PHASES]
 
     # All phases together
-    generate_heatmap("insights_phases_heatmap", phases, runs, limits=(0.05, 1.1))
+    generate_heatmap("insights_phases_heatmap", phases, runs)
 
     # Each phase separately
     for name, result, run in zip(PHASES.values(), phases, runs):
