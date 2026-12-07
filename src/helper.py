@@ -82,7 +82,7 @@ def format_value(value, stdev=None, unit=" ms", signed=False):
     return text if stdev is None else f"{text} ± {stdev:.1f}{unit}"
 
 FALLBACK_MARK = "*"
-FALLBACK_NOTE = "TPDE fell back to LLVM"
+FALLBACK_NOTE = "TPDE fell back to LLVM in at least one CGU"
 
 def print_table(table: Dict[str, Dict[str, List[float]]], title = "", baseline = None, transpose = False,
                 marked: Dict[str, set] = None):
