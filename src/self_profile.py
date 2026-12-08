@@ -180,15 +180,15 @@ def run_self_profile(backend: BackendTask,
             shutil.rmtree(partial_dir, ignore_errors=True)
             shutil.rmtree(target_dir, ignore_errors=True)
 
-            rustflags = (f"-Znext-solver=coherence {backend_config['flag']} "
-                         f"-Zself-profile={partial_dir} -Zthreads={config.threads}")
+            rustflags = f"-Znext-solver=coherence {backend_config['flag']} -Zthreads={config.threads}"
 
             output = run_task(description,
                      [
                          "taskset", "--cpu-list", f"0-{config.cores - 1}",
                          "env", f"RUSTFLAGS={rustflags}",
                          *[f"{variable}={value}" for variable, value in backend_config.get("env", {}).items()],
-                         *cargo_build(benchmark, target_dir, profile_settings(backend_config, config)),
+                         *cargo_build(benchmark, target_dir, profile_settings(backend_config, config),
+                                      [f"-Zself-profile={partial_dir}"]),
                      ],
                      cwd=bench_dir,
                      allow_failure=True)
@@ -222,10 +222,10 @@ def profile_settings(backend_config, config):
     profile["codegen-units"] = str(config.cgu)
     return profile
 
-def cargo_build(benchmark, target_dir, profile):
+def cargo_build(benchmark, target_dir, profile, rustc_args=()):
     file = COMPILE_BENCH_ROOT / benchmark / "perf-config.json"
     test_config = json.loads(file.read_text()) if file.exists() else {}
-    rustc_opts = test_config.get("cargo_rustc_opts", "").split()
+    rustc_opts = [*test_config.get("cargo_rustc_opts", "").split(), *rustc_args]
 
     return ["cargo", TOOLCHAIN, "rustc",
             "--target", HOST,
@@ -295,9 +295,10 @@ def measure_llvm_ir(benchmark, backend_config, prof_dir, target_dir, config):
     shutil.rmtree(target_dir, ignore_errors=True)
     output = run_task(f"Build {benchmark} with LLVM IR files",
                       [
-                          "env", f"RUSTFLAGS=-Znext-solver=coherence {backend_config['flag']} -Csave-temps",
+                          "env", f"RUSTFLAGS=-Znext-solver=coherence {backend_config['flag']}",
                           *[f"{variable}={value}" for variable, value in backend_config.get("env", {}).items()],
-                          *cargo_build(benchmark, target_dir, profile_settings(backend_config, config)),
+                          *cargo_build(benchmark, target_dir, profile_settings(backend_config, config),
+                                       ["-Csave-temps"]),
                       ],
                       cwd=COMPILE_BENCH_ROOT / benchmark,
                       allow_failure=True)
