@@ -1,17 +1,8 @@
-"""Runs the benchmarks of the configurations in configurations/ and evaluates them.
-
-Every configuration is a python file with two functions:
-- get_config() returns the list of runs (see src/runs.py) it needs
-- evaluate(results) receives the results of these runs as a list, in the same order as returned by get_config
-
-The runs of all configurations are merged first, so that a variant is only run once per database and a backend only
-once per self-profiled benchmark, even if several configurations need it. Benchmarks that already have results from
-a previous run are skipped as well, unless --rerun is given. Afterwards all results are printed and handed to the
-configurations."""
 import argparse
 import importlib
 import shutil
 
+import large_benchmarks
 from src.config import ROOT
 from src.helper import TMP_DIR
 from src.jobs import Jobs
@@ -59,11 +50,13 @@ def main():
         if not args.results:
             run_setup(rebuild=args.rebuild)
             jobs.run()
+            large_benchmarks.run(args.rerun, args.rerun_variants)
 
         results = jobs.results()
         for name, configuration in configurations.items():
             print(f"\n=== Evaluate {name} ===")
             configuration.evaluate([run.extract_results(results) for run in runs[name]])
+        large_benchmarks.evaluate()
     finally:
         # We clean tmp dir to keep the machine usable
         shutil.rmtree(TMP_DIR, ignore_errors=True)

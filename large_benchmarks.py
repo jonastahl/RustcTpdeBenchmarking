@@ -1,6 +1,3 @@
-"""Compile time and runtime of large projects: each project is built with every variant and the built binary then runs
-some workloads. Results are stored per number of cores in results_file(cores) as
-{project: {"build": {variant: [seconds]}, "workloads": {workload: {variant: [seconds]}}}}."""
 import json
 import re
 import shutil
@@ -28,14 +25,13 @@ RESULTS_DIR = DEPS_DIR / "rustc-perf"
 TARGET_DIR = Path(TMP_DIR) / "large"
 SIGHTGLASS = DEPS_DIR / "sightglass" / "benchmarks"
 
-VARIANT_NAMES = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "LLVM O1"]
-# Variants whose crates are counted: how many TPDE compiles and how many fall back to LLVM (see count_crates)
+BACKEND_NAMES = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote"]
+
 CRATE_COUNT_VARIANTS = ["TPDE", "TPDE LLVM"]
 BASELINE = "LLVM"
 BUILD_ITERATIONS = 3
 WORKLOAD_ITERATIONS = 3
-# None uses all cores
-CORES = [None, 8]
+CORES = [8]
 
 FALLBACK_WRAPPER = """#!/bin/bash
 # Builds the crates in LLVM_CRATES with LLVM_RUSTC, all others with VARIANT_RUSTC.
@@ -64,15 +60,12 @@ exec "$VARIANT_RUSTC" "$@"
 
 @dataclass
 class Workload:
-    """Arguments of the binary, callables are called right before the run (e.g. to create an input)."""
     name: str
     args: list
 
 
 @dataclass
 class Project:
-    """A cargo project in deps/<name>. TPDE has no assembler, so the llvm_crates (with assembly) are built with LLVM by
-    every variant."""
     name: str
     binary: str
     cargo_args: list
@@ -86,22 +79,20 @@ class Project:
 
 
 def wasmtime_features():
-    # stack-switching contains naked functions
     manifest = tomllib.loads((DEPS_DIR / "wasmtime" / "Cargo.toml").read_text())
     return ",".join(feature for feature in manifest["features"]["default"] if feature != "stack-switching")
 
 
 def wasmtime_compile(name, wasm):
-    # One thread and no cache, so that every run does the same work
     return Workload(name, ["compile", "-C", "parallel-compilation=n", "-C", "cache=n", str(SIGHTGLASS / wasm),
                            "-o", "/dev/null"])
 
 
 DUCKDB_URL = "https://github.com/duckdb/duckdb/releases/download/v1.5.6/duckdb_cli-linux-amd64.zip"
 TURSO_PERF = DEPS_DIR / "turso" / "perf"
-# 15 creates a view, which a readonly database doesn't allow, 21 takes longer than 5 minutes
+# Purely read-only query -> excludes 15, 21 takes too long
 TPCH_QUERIES = [f"{query}" for query in range(1, 23) if query not in (15, 21)]
-# Queries Turso supports that return rows and take at most a minute with TPDE
+# Supported queries taking less than a minute
 TPCDS_QUERIES = ["02", "06", "07", "27", "36", "38", "47", "50", "57", "59", "62", "66", "68", "76", "79", "84", "88",
                  "90", "95", "99"]
 
@@ -226,48 +217,44 @@ def resolved(args):
 
 
 def timed(description, command, cores, **kwargs):
-    """Wall time of the command, None if it failed."""
     start = time.perf_counter()
     output = run_task(description, pinned(command, cores), allow_failure=True, **kwargs)
     return None if output is None else time.perf_counter() - start
 
 
-def build_command(project, variant, target_dir):
-    """(command, env) building the project with the variant. TPDE LLVM falls back to LLVM for every module it can't
-    compile by itself, so it builds the llvm_crates too."""
-    settings = [*DEV_PROFILE, f"codegen-units={CGU_DEFAULT}", *BACKENDS[variant][1]]
+def build_command(project, backend, target_dir):
+    settings = [*DEV_PROFILE, f"codegen-units={CGU_DEFAULT}", *BACKENDS[backend][1]]
     profile = [f"--config=profile.dev.{setting}" for setting in settings]
     env = {**project.env,
            "RUSTUP_TOOLCHAIN": NIGHTLY,
            "RUSTC": str(fallback_wrapper()),
-           "VARIANT_RUSTC": variant_wrapper(variant),
+           "VARIANT_RUSTC": variant_wrapper(backend),
+           "CARGO_INCREMENTAL": "0",
            "LLVM_RUSTC": variant_wrapper("LLVM"),
-           "LLVM_CRATES": "" if uses_llvm_tpde(variant) else " ".join(project.llvm_crates)}
+           "LLVM_CRATES": "" if uses_llvm_tpde(backend) else " ".join(project.llvm_crates)}
     return ["cargo", "build", "--target-dir", str(target_dir), *profile, *resolved(project.cargo_args)], env
 
 
-def build(project, variant, target_dir, cores):
+def build(project, backend, target_dir, cores):
     shutil.rmtree(target_dir, ignore_errors=True)
-    command, env = build_command(project, variant, target_dir)
-    return timed(f"Building {project.name} with {variant}", command, cores, cwd=project.path, extra_env=env)
+    command, env = build_command(project, backend, target_dir)
+    return timed(f"Building {project.name} with {backend}", command, cores, cwd=project.path, extra_env=env)
 
 
-def count_crates(project, variant):
-    """{"total": number of crates, "llvm": [crates compiled (partly) with LLVM]} of a separate build that isn't
-    measured: the llvm_crates, and with TPDE LLVM the crates in which it fell back to LLVM for at least one module
-    (variants/fallback_check.sh, see src/fallbacks.py). Build scripts don't count. None if the build failed."""
+def count_crates(project, backend):
+    """How many crates of the compilation fell back to LLVM"""
     target_dir = TARGET_DIR / f"{project.name}-crates"
     shutil.rmtree(target_dir, ignore_errors=True)
     crate_log, fallback_log = TARGET_DIR / "crates.log", TARGET_DIR / "fallbacks.log"
     for log in (crate_log, fallback_log):
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text("")
-    command, env = build_command(project, variant, target_dir)
+    command, env = build_command(project, backend, target_dir)
     env["CRATE_LOG"] = str(crate_log)
-    if uses_llvm_tpde(variant):
+    if uses_llvm_tpde(backend):
         env.update(FALLBACK_CHECK_RUSTC=env["VARIANT_RUSTC"], FALLBACK_CHECK_LOG=str(fallback_log),
                    VARIANT_RUSTC=str(CHECK_WRAPPER))
-    output = run_task(f"Counting the crates of {project.name} with {variant}", command, allow_failure=True,
+    output = run_task(f"Counting the crates of {project.name} with {backend}", command, allow_failure=True,
                       cwd=project.path, extra_env=env)
     shutil.rmtree(target_dir, ignore_errors=True)
     if output is None:
@@ -283,63 +270,66 @@ def count_crates(project, variant):
             "llvm": sorted(crate for crate, compiler in crates.items() if compiler == "llvm" or crate in fallbacks)}
 
 
-def complete(results, project, variant):
+def complete(results, project, backend):
     data = results.get(project.name, {})
-    return (variant in data.get("build", {})
-            and all(variant in data.get("workloads", {}).get(workload.name, {}) for workload in project.workloads))
+    return (backend in data.get("build", {})
+            and all(backend in data.get("workloads", {}).get(workload.name, {}) for workload in project.workloads))
 
 
-def run(rerun=False, rerun_variant=lambda name: False):
-    """Measures everything that has no results yet, or everything with rerun, or the variants rerun_variant tells."""
+def run(rerun: bool, rerun_backends: list[str]):
     for cores in CORES:
         results = load_results(cores)
         for project in PROJECTS:
-            for variant in VARIANT_NAMES:
-                if complete(results, project, variant) and not rerun and not rerun_variant(variant):
+            for backend in BACKEND_NAMES:
+                purge = rerun or backend in (rerun_backends or [])
+                if complete(results, project, backend) and not purge:
                     continue
                 data = results.setdefault(project.name, {"build": {}, "workloads": {}})
-                data["build"].pop(variant, None)
+                data["build"].pop(backend, None)
                 for series in data["workloads"].values():
-                    series.pop(variant, None)
+                    series.pop(backend, None)
 
                 target_dir = TARGET_DIR / project.name
-                builds = [build(project, variant, target_dir, cores) for _ in range(BUILD_ITERATIONS)]
+                builds = [build(project, backend, target_dir, cores) for _ in range(BUILD_ITERATIONS)]
                 if None not in builds:
-                    data["build"][variant] = builds
+                    data["build"][backend] = builds
                     binary = str(target_dir / "debug" / project.binary)
                     for workload in project.workloads:
-                        samples = [timed(f"Running {project.name} {workload.name} ({variant})",
+                        samples = [timed(f"Running {project.name} {workload.name} ({backend})",
                                          [binary, *resolved(workload.args)], cores)
                                    for _ in range(WORKLOAD_ITERATIONS)]
                         if None not in samples:
-                            data["workloads"].setdefault(workload.name, {})[variant] = samples
+                            data["workloads"].setdefault(workload.name, {})[backend] = samples
                 shutil.rmtree(target_dir, ignore_errors=True)
                 save_results(results, cores)
 
     counts = json.loads(crates_file().read_text()) if crates_file().exists() else {}
     for project in PROJECTS:
-        for variant in CRATE_COUNT_VARIANTS:
-            if variant in counts.get(project.name, {}) and not rerun and not rerun_variant(variant):
+        for backend in CRATE_COUNT_VARIANTS:
+            purge = rerun or backend in (rerun_backends or [])
+            if backend in counts.get(project.name, {}) and not purge:
                 continue
-            count = count_crates(project, variant)
+            count = count_crates(project, backend)
             if count is not None:
-                counts.setdefault(project.name, {})[variant] = count
+                counts.setdefault(project.name, {})[backend] = count
                 crates_file().write_text(json.dumps(counts, indent=2))
 
 
 def evaluate():
-    """A table per number of cores, a heatmap relative to BASELINE (a row per build and workload, a column per variant
-    and cores) and the absolute times as bars, one plot for the builds and one for the workloads."""
     tables, builds, workloads, runs = [], [], [], []
     for cores in CORES:
         build_times, workload_times = {}, {}
         for project, data in load_results(cores).items():
-            for variant, samples in data["build"].items():
-                build_times.setdefault(variant, {})[project] = samples
+            for backend, samples in data["build"].items():
+                if backend not in BACKEND_NAMES:
+                    continue
+                build_times.setdefault(backend, {})[project] = samples
             for workload, series in data["workloads"].items():
-                for variant, samples in series.items():
-                    workload_times.setdefault(variant, {})[f"{project}: {workload}"] = samples
-        table = {variant: {**{f"{project} (build)": samples for project, samples in build_times.get(variant, {}).items()},
+                for backend, samples in series.items():
+                    if backend not in BACKEND_NAMES:
+                        continue
+                    workload_times.setdefault(backend, {})[f"{project}: {workload}"] = samples
+        table = {variant: {**{f"{project} (build)": samples for project, samples in build_times.get(backend, {}).items()},
                            **workload_times.get(variant, {})}
                  for variant in {*build_times, *workload_times}}
         if table:
@@ -356,8 +346,6 @@ def evaluate():
 
 
 def evaluate_crates():
-    """Prints how many crates TPDE compiled and how many fell back to LLVM, and saves the numbers for the thesis as
-    large:<project>:<variant>:crates (all), :tpde_crates (compiled by TPDE) and :llvm_crates (fell back)."""
     if not crates_file().exists():
         return
     for project, variants in json.loads(crates_file().read_text()).items():
@@ -373,5 +361,5 @@ def evaluate_crates():
 
 if __name__ == "__main__":
     run_setup()
-    run()
+    run(False, [])
     evaluate()
