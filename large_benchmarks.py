@@ -9,7 +9,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from src.benchmarks import DEV_PROFILE, GENERATED_DIR, variant_wrapper, BACKENDS_DIR
+from src.benchmarks import DEV_PROFILE, GENERATED_DIR, variant_wrapper
 from src.config import BACKENDS, NIGHTLY, CGU_DEFAULT
 from src.fallbacks import CHECK_WRAPPER, uses_llvm_tpde
 from src.helper import TMP_DIR, print_table, run_task

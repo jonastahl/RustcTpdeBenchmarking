@@ -24,8 +24,7 @@ def evaluate(results):
         if not ratios:
             continue
         change = (statistics.geometric_mean(ratios) - 1) * 100
-        save_result(f"pass_rt_{variant.replace(' ', '_')}",
-                    f"{change:+.1f}".replace("-", "$-$") + r"\,\%")
+        save_result(f"pass_rt_{variant.replace(' ', '_')}", f"{change:+.1f}%")
 
 PIPELINE_LEVEL = "O1"
 
