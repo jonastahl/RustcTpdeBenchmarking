@@ -42,7 +42,10 @@ def save_result(key, value):
         for line in config.SINGLE_RESULTS.read_text().splitlines():
             if match := re.fullmatch(r"\\resultdef\{(.*?)\}\{(.*)\}", line):
                 results[match[1]] = match[2]
-    results[key] = str(value)
+    results[key] = (str(value)
+                    .replace("-", "$-$")
+                    .replace("%", "\\%")
+                    )
     config.SINGLE_RESULTS.write_text("".join(f"\\resultdef{{{key}}}{{{value}}}\n"
                                              for key, value in sorted(results.items())))
     print(f"Result {key}: {value}")
