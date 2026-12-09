@@ -305,11 +305,7 @@ def measure_llvm_ir(benchmark, backend_config, prof_dir, target_dir, config):
     if output is None:
         return
 
-    # irsize has to use the LLVM of the toolchain to be able to read its bitcode
-    sysroot = Path(run_task("Find the sysroot", ["rustc", TOOLCHAIN, "--print", "sysroot"]))
-    library = next((sysroot / "lib").glob("libLLVM*.so*"))
-    run_task("Compile irsize",
-             ["cc", "-O2", str(ROOT / "src/irsize.c"), str(library), f"-Wl,-rpath,{library.parent}", "-o", str(IRSIZE)])
+    build_llvm_tool("irsize.c", IRSIZE)
 
     modules = defaultdict(list)
     for module in target_dir.rglob("*.no-opt.bc"):
@@ -321,6 +317,13 @@ def measure_llvm_ir(benchmark, backend_config, prof_dir, target_dir, config):
         sizes[crate] = sum(int(line.rsplit(" ", 1)[1]) for line in output.splitlines())
     (prof_dir / IR_SIZE_FILE).write_text(json.dumps(sizes))
     shutil.rmtree(target_dir, ignore_errors=True)
+
+def build_llvm_tool(source, output):
+    """Builds on of our c tools again our use LLVM version"""
+    sysroot = Path(run_task("Find the sysroot", ["rustc", TOOLCHAIN, "--print", "sysroot"]))
+    library = next((sysroot / "lib").glob("libLLVM*.so*"))
+    run_task(f"Compile {source}",
+             ["cc", "-O2", str(ROOT / "src" / source), str(library), f"-Wl,-rpath,{library.parent}", "-o", str(output)])
 
 ##### RESULTS #####
 

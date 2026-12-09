@@ -100,14 +100,15 @@ class LogTracker:
     prints before any cargo invocation of a benchmark which one it is"""
     RUNNING = re.compile(r"(?:Preparing|Running) ([^\s:]+)")
 
-    def __init__(self, log):
+    def __init__(self, log, parse=parse_log):
         self.log = log
+        self.parse = parse  # all entries of the log
         self.read = 0  # entries of the log that are already assigned
         self.current = None
-        self.entries = {}  # {benchmark: [(crate, primary, types)]}
+        self.entries = {}  # {benchmark: [entries of parse, by default (crate, primary, types)]}
 
     def collect(self):
-        entries = parse_log(self.log)
+        entries = self.parse(self.log)
         new, self.read = entries[self.read:], len(entries)
         if self.current is not None:
             self.entries.setdefault(self.current, []).extend(new)
