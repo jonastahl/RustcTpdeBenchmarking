@@ -1,7 +1,8 @@
 from src.benchmark_results import compiletime_results, runtime_results
 from src.benchmarks import run_compiletime_benchmark, BackendTask, run_runtime_benchmark
 from src.fallbacks import check_fallbacks
-from src.runs import CompileTime, SelfProfile, RunTime, CompileTimeConfig, RunTimeConfig
+from src.seldag import BACKEND as ISEL_BACKEND, check_isel, isel_results
+from src.runs import CompileTime, SelfProfile, RunTime, CompileTimeConfig, RunTimeConfig, SelectionDAGFallbacks
 from src.sections import section_codegen_results
 from src.self_profile import run_self_profile, self_profile_results
 
@@ -15,6 +16,7 @@ class Jobs:
         self.compiletime: dict[CompileTimeConfig, set[str]] = {}
         self.runtime: dict[RunTimeConfig, set[str]] = {}
         self.self_profiles: dict[CompileTimeConfig, dict[str, tuple[set[str], bool]]] = {}
+        self.isel: set[CompileTimeConfig] = set()
         for run in runs:
             if isinstance(run, CompileTime): # also includes BackendTime
                 self.compiletime.setdefault(run.key, set()).update(run.backends)
@@ -25,6 +27,8 @@ class Jobs:
                     benchmarks, ir_size = self.self_profiles.setdefault(run.key, {}).setdefault(backend, (set(), False))
                     benchmarks.update(run.benchmarks)
                     self.self_profiles[run.key][backend] = (benchmarks, ir_size | run.ir_size)
+            elif isinstance(run, SelectionDAGFallbacks):
+                self.isel.add(run.key)
             else:
                 raise TypeError(f"Unknown run: {run!r}")
 
@@ -40,6 +44,8 @@ class Jobs:
         for config, profiles in self.self_profiles.items():
             for backend, (benchmarks, ir_size) in profiles.items():
                 run_self_profile(self.task(backend), benchmarks, ir_size, config)
+        for config in self.isel:
+            check_isel(config, purge=self.task(ISEL_BACKEND).purge)
 
         checks = {}
         for config, backends in self.compiletime.items():
@@ -69,6 +75,7 @@ class Jobs:
                 config: self_profile_results(config, profiles)
                 for config, profiles in self.self_profiles.items()
             },
+            "isel": {config: isel_results(config) for config in self.isel},
         }
 
 def compiletime_db(config: CompileTimeConfig):

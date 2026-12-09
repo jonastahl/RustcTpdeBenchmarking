@@ -22,7 +22,9 @@ HEADER_LINE = 1.4 * (HEATMAP_FONTSIZE + 1)
 
 
 def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, limits=None, row_groups=None,
-                     shared_runs=()):
+                     shared_runs=(), extra_labels=None):
+    """extra: shares (0 to 1) as {benchmark: share} shown right of the heatmap under extra_title, a column per run
+    or, with extra_labels, a column per label"""
     results, runs = list(results), list(runs)
     df = build_dataframe(results, runs)
     if df.empty:
@@ -80,7 +82,9 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
     ##### FIGURE #####
 
     run_labels = [run for run in run_names if any(column[0] == run for column in columns)]
-    extra_columns = len(run_labels) if extra else 0
+    extra_names = extra_labels or [run.display_name() for run in runs]
+    extra_order = extra_labels or run_labels
+    extra_columns = len(extra_order) if extra else 0
     width = HEATMAP_CELL_WIDTH * (len(columns) + extra_columns + 1) + HEATMAP_CBAR_WIDTH
     fig = plt.figure(figsize=(width, HEATMAP_CELL_HEIGHT * len(table)))
     ax = fig.add_axes((0, 0, HEATMAP_CELL_WIDTH * len(columns) / width, 1))
@@ -111,16 +115,19 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
         ax.axvline(x, color=TEXT, linewidth=HEATMAP_RUN_LINE)
 
     if extra:
-        shares = pd.DataFrame({run.display_name(): pd.Series(values, dtype=float) for run, values in zip(runs, extra)})
-        shares = shares.reindex(index=table.index, columns=run_labels)
+        shares = pd.DataFrame({name: pd.Series(values, dtype=float) for name, values in zip(extra_names, extra)})
+        shares = shares.reindex(index=table.index, columns=extra_order)
         shares.loc[AVERAGE_ROW] = shares.iloc[1:].mean()
         extra_ax = fig.add_axes((HEATMAP_CELL_WIDTH * len(columns) / width, 0,
                                  HEATMAP_CELL_WIDTH * extra_columns / width, 1))
         sns.heatmap(shares, annot=shares.map(lambda v: "" if np.isnan(v) else f"{v * 100:.0f}%"), fmt="",
                     annot_kws={"fontsize": HEATMAP_CELL_FONTSIZE}, linewidths=HEATMAP_LINE, linecolor=SURFACE,
                     cmap=SEQUENTIAL, vmin=0, vmax=1, cbar=False, yticklabels=False, ax=extra_ax)
-        # A column per run under the title, or just the title over a single column
-        label_columns(extra_ax, distinct_parts(run_labels) if len(run_labels) > 1 else [extra_title or ""])
+        # The labels or a column per run under the title, or just the title over a single column
+        if extra_labels:
+            label_columns(extra_ax, extra_labels)
+        else:
+            label_columns(extra_ax, distinct_parts(run_labels) if len(run_labels) > 1 else [extra_title or ""])
 
     # The runs above their columns, only if there are several
     if len(run_labels) > 1:
@@ -131,7 +138,7 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
         offset = (offset - ax.get_window_extent(renderer).y1) * 72 / fig.dpi + 4
         header(ax, [name.split(", ") for name in distinct_parts(run_labels)], widths, offset)
         if extra:
-            header(extra_ax, [[extra_title or ""]], [len(run_labels)], offset)
+            header(extra_ax, [[extra_title or ""]], [extra_columns], offset)
 
     save(fig, plot_name)
 

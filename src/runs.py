@@ -78,6 +78,22 @@ class BackendTime(CompileTime):
         data = results["backend"][self.key]
         return {name: data[name] for name in self.backends if name in data}
 
+@dataclass(frozen=True)
+class SelectionDAGFallbacks(CompileTimeConfig):
+    def __post_init__(self):
+        super().__post_init__()
+        check_names([self.suite], SUITES, "suite")
+
+    @property
+    def key(self):
+        return CompileTimeConfig(cgu=self.cgu, suite=self.suite)
+
+    def display_name(self):
+        return settings_name(self.cgu, None, None)
+
+    def extract_results(self, results):
+        return results["isel"][self.key]
+
 @dataclass(frozen=True, kw_only=True)
 class RunTimeConfig:
     cgu: int = CGU_DEFAULT
