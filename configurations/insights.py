@@ -3,7 +3,7 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import Wrapper
 from src.runs import SelfProfile
 
-BACKENDS = ("LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE LLVM", "Cranelift")
+BACKENDS = ("LLVM", "TPDE LLVM", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote")
 BENCHMARKS = ("cranelift-codegen-0.119.0", "coercions", "ctfe-stress-5", "include-blob", "large-workspace", "ripgrep-14.1.1", "tt-muncher")
 
 PHASES = {
@@ -27,6 +27,5 @@ def evaluate(results):
     # All phases together
     generate_heatmap("insights_phases_heatmap", phases, runs)
 
-    # Each phase separately
-    for name, result, run in zip(PHASES.values(), phases, runs):
-        generate_heatmap(f"insights_{name}_heatmap", [result], [run])
+    # for name, result, run in zip(PHASES.values(), phases, runs):
+    #     generate_heatmap(f"insights_{name}_heatmap", [result], [run])
