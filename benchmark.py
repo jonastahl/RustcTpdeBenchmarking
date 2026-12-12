@@ -50,14 +50,14 @@ def main():
         if not args.results:
             run_setup(rebuild=args.rebuild)
             jobs.run()
-            if args.configurations is None:
+            if args.configurations is None or len(args.configurations) == 0:
                 large_benchmarks.run(args.rerun, args.rerun_variants)
 
         results = jobs.results()
         for name, configuration in configurations.items():
             print(f"\n=== Evaluate {name} ===")
             configuration.evaluate([run.extract_results(results) for run in runs[name]])
-        if args.configurations is None:
+        if args.configurations is None or len(args.configurations) == 0:
             large_benchmarks.evaluate()
     finally:
         # We clean tmp dir to keep the machine usable

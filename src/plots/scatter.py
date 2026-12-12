@@ -1,20 +1,61 @@
 import math
 import statistics
 
-from matplotlib.ticker import FixedLocator
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, MultipleLocator, NullFormatter
 
-from src.plots.config import BACKEND_COLORS, OTHER_COLORS, SURFACE, TEXT_SECONDARY
+from src.plots.config import BACKEND_COLORS, GRID, NEUTRAL, OTHER_COLORS, SURFACE, TEXT_SECONDARY
+from src.plots.data import median_ms, relative
 from src.plots.helpers import ordered, panels, percent, ratio_axis, save
 
-# Markers of the names that aren't backends, in the order of OTHER_COLORS
 OTHER_MARKERS = ["o", "s", "^", "D", "v"]
+
+def generate_change_scatter(plot_name, series, baseline, name, baseline_name, measure, labels=None,
+                            outlier_distance=10):
+    ratios = relative(series, baseline)
+    base_ms = median_ms(baseline)
+    change = {benchmark: (ratio - 1) * 100 for benchmark, ratio in ratios.items()}
+    mean = (statistics.geometric_mean(ratios.values()) - 1) * 100
+    if labels is None: # label everything further away from geomean
+        median = statistics.median(change.values())
+        labels = [benchmark for benchmark, value in change.items() if abs(value - median) > outlier_distance]
+
+    fig, ax = plt.subplots(figsize=(6.4, 3.6), layout="constrained")
+    ax.axhline(0, color=NEUTRAL, linewidth=0.8, zorder=1)
+    ax.axhline(mean, color=TEXT_SECONDARY, linewidth=0.8, linestyle=(0, (4, 3)), zorder=1)
+
+    ax.scatter([base_ms[benchmark] for benchmark in change], list(change.values()), s=34,
+               color=BACKEND_COLORS.get(name, OTHER_COLORS[0]), edgecolor=SURFACE, linewidth=1.2, zorder=3)
+
+    ax.set_xscale("log")
+    ax.xaxis.set_major_locator(LogLocator(base=10))
+    ax.xaxis.set_minor_locator(LogLocator(base=10, subs=(2, 5)))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda ms, _: f"{ms:g}\u2009ms"))
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.margins(x=0.08)
+    low = min(min(change.values()), mean)
+    ax.set_ylim(math.floor(low / 10) * 10 - 5, 5)
+    ax.yaxis.set_major_locator(MultipleLocator(10))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: "0%" if abs(value) < 0.5 else f"{value:+.0f}%"))
+    ax.grid(True, axis="both", color=GRID, linewidth=0.6)
+    ax.set_xlabel(f"{measure} of {baseline_name} (log scale)")
+    ax.set_ylabel(f"Change of {name} relative to {baseline_name}")
+
+    lo, hi = (math.log(limit) for limit in ax.get_xlim())
+    for benchmark in labels:
+        if benchmark not in change:
+            continue
+        right = (math.log(base_ms[benchmark]) - lo) / (hi - lo) > 0.8
+        ax.annotate(benchmark, (base_ms[benchmark], change[benchmark]), xytext=(-6 if right else 6, 0),
+                    textcoords="offset points", ha="right" if right else "left", va="center", fontsize=7,
+                    color=TEXT_SECONDARY, zorder=4)
+
+    ax.annotate(f"geometric mean {mean:+.0f}%", (0, mean), xycoords=("axes fraction", "data"),
+                xytext=(3, 3), textcoords="offset points", ha="left", va="bottom", fontsize=7, color=TEXT_SECONDARY)
+    save(fig, plot_name)
 
 
 def generate_scatter(plot_name, xs, ys, titles, x_label, y_label, baseline):
-    """A panel per title with a point for every name in both xs and ys of the panel ({name: {benchmark: ratio}}, e.g.
-    data.relative_to_one_baseline), at the geometric mean of its ratios. x_label and y_label name what the ratios are
-    of, baseline what they are relative to. Backends have their color, other names (e.g. settings) get one of
-    OTHER_COLORS."""
     names = ordered(dict.fromkeys(name for x in xs for name in x))
     others = [name for name in names if name not in BACKEND_COLORS]
 

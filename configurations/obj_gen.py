@@ -26,7 +26,7 @@ def evaluate(results):
 
     generate_heatmap("insights_obj_gen_heatmap", phases, runs,
                      extra=[fallbacks] if fallbacks else None, extra_title="",
-                     extra_labels=["LLVM SelectionDAG fallback"])
+                     extra_labels=["SelectionDAG fallback"])
 
     for benchmark, share in fallbacks.items():
         save_result(f"seldag_fallback_{benchmark}", f"{(100*share):.1f}%")

@@ -7,7 +7,7 @@ BACKENDS = ("LLVM", "TPDE LLVM", "Cranelift", "TPDE", "TPDE inline", "TPDE inlin
 BENCHMARKS = (
     "bitmaps-3.2.1", "deeply-nested-multi", "derive-stress", "enum-stress", "html5ever-0.31.0",
     "hyper-1.6.0", "issue-46449", "issue-88862", "libc-0.2.172", "many-assoc-items", "regex-automata-0.4.8",
-    "regression-31157", "serde-1.0.219", "syn-2.0.101", "tokio-1.53.1", "typenum-1.18.0", "ucd",
+    "regression-31157", "serde-1.0.219", "syn-2.0.101", "tokio-1.53.1", "ucd",
     "unicode-normalization-0.1.24",
 
     # selected ones
