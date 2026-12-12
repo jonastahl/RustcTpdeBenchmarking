@@ -329,9 +329,9 @@ def evaluate():
                     if backend not in BACKEND_NAMES:
                         continue
                     workload_times.setdefault(backend, {})[f"{project}: {workload}"] = samples
-        table = {variant: {**{f"{project} (build)": samples for project, samples in build_times.get(backend, {}).items()},
-                           **workload_times.get(variant, {})}
-                 for variant in {*build_times, *workload_times}}
+        table = {backend: {**{f"{project} (build)": samples for project, samples in build_times.get(backend, {}).items()},
+                           **workload_times.get(backend, {})}
+                 for backend in {*build_times, *workload_times}}
         if table:
             name = f"{cores} cores" if cores else "all cores"
             print_table(table, f"Large benchmarks, {name}", baseline=BASELINE)
