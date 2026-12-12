@@ -17,6 +17,7 @@ env["PATH"] = f"{cargo_bin}{os.pathsep}{env.get('PATH', '')}"
 env["CARGO_PROFILE_DEV_DEBUG"] = "0"
 env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
 env["TMPDIR"] = str(TMP_DIR)
+env["CARGO_INCREMENTAL"] = "0"
 
 # ANSI escape codes for terminal colors and actions
 YELLOW = '\033[93m'

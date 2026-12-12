@@ -93,8 +93,8 @@ def profile(benchmark, backend, cgu):
     shutil.move(prof_dir / "chrome_profiler.json", out_dir / OUT_FILE)
 
 def main():
-    update_modules()
-    build_rustc_stage1_profiling()
+    # update_modules()
+    # build_rustc_stage1_profiling()
     run_task("Install crox", ["cargo", "install", "--git", "https://github.com/rust-lang/measureme", "crox"])
     run_task("Install inferno and rustfilt", ["cargo", "install", "inferno", "rustfilt"])
 

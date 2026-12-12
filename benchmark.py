@@ -50,13 +50,15 @@ def main():
         if not args.results:
             run_setup(rebuild=args.rebuild)
             jobs.run()
-            large_benchmarks.run(args.rerun, args.rerun_variants)
+            if args.configurations is None:
+                large_benchmarks.run(args.rerun, args.rerun_variants)
 
         results = jobs.results()
         for name, configuration in configurations.items():
             print(f"\n=== Evaluate {name} ===")
             configuration.evaluate([run.extract_results(results) for run in runs[name]])
-        large_benchmarks.evaluate()
+        if args.configurations is None:
+            large_benchmarks.evaluate()
     finally:
         # We clean tmp dir to keep the machine usable
         shutil.rmtree(TMP_DIR, ignore_errors=True)
