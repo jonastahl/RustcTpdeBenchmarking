@@ -3,10 +3,9 @@ from src.plots.data import compile_runtime_runs, relative_to_baseline, relative_
 from src.plots.heatmap import generate_heatmap
 from src.runs import RunTime, BackendTime
 
-BACKENDS = ("LLVM", "LLVM O1", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "TPDE MIR2",
-            "TPDE inline MIR2", "TPDE inline,promote MIR2")
+BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "inline", "inl+sroa+instsimp+simplifycfg_min")
 
-CGUS = [16, 2, 1]
+CGUS = [16]
 
 
 def get_runs():
@@ -32,8 +31,3 @@ def evaluate(results):
     heatmap("compiletime_vs_runtime_heatmap", base,
             relative_to_one_baseline(compiletimes[base][1]), relative_to_one_baseline(runtimes[base][1]))
 
-    # Every backend with fewer codegen units relative to itself with the default
-    for cgu in CGUS[1:]:
-        heatmap(f"compiletime_vs_runtime_cgu{cgu}_heatmap", cgu,
-                relative_to_baseline(compiletimes[cgu][1], compiletimes[base][1]),
-                relative_to_baseline(runtimes[cgu][1], runtimes[base][1]))
