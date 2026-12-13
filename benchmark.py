@@ -33,13 +33,15 @@ def main():
     args = parser.parse_args()
 
     available_configs = detect_configs()
+    available_configs.append("large")
     unknown = set(args.configurations) - set(available_configs)
     if unknown:
         print(f"Available configurations: ")
         parser.error(f"Unknown configurations: {', '.join(sorted(unknown))}\nAvailable: {', '.join(available_configs)}")
 
     configurations = {name: importlib.import_module(f"configurations.{name}")
-                      for name in args.configurations or available_configs}
+                      for name in args.configurations or available_configs
+                      if name != "large"}
     print(f"Running configurations: {', '.join(configurations.keys())}")
 
     # compact all the runs together into jobs to avoid duplication
@@ -50,14 +52,14 @@ def main():
         if not args.results:
             run_setup(rebuild=args.rebuild)
             jobs.run()
-            if args.configurations is None or len(args.configurations) == 0:
+            if len(args.configurations) == 0 or "large" in args.configurations:
                 large_benchmarks.run(args.rerun, args.rerun_variants)
 
         results = jobs.results()
         for name, configuration in configurations.items():
             print(f"\n=== Evaluate {name} ===")
             configuration.evaluate([run.extract_results(results) for run in runs[name]])
-        if args.configurations is None or len(args.configurations) == 0:
+        if len(args.configurations) == 0 or "large" in args.configurations:
             large_benchmarks.evaluate()
     finally:
         # We clean tmp dir to keep the machine usable

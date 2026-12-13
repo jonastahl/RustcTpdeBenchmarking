@@ -1,5 +1,4 @@
 import json
-import re
 import shutil
 import subprocess
 import time
@@ -17,7 +16,6 @@ from src.plots.bars import generate_bars
 from src.plots.data import relative_to_one_baseline
 from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import Wrapper, save_result
-from src.setup import run_setup
 
 ROOT = Path(__file__).resolve().parent
 DEPS_DIR = ROOT / "deps"
@@ -339,27 +337,13 @@ def evaluate():
             builds.append(build_times)
             workloads.append(workload_times)
             runs.append(Wrapper(name))
-    evaluate_crates()
     generate_heatmap("large_benchmarks_heatmap", [relative_to_one_baseline(table, BASELINE) for table in tables], runs)
     generate_bars("large_benchmarks_compiletime", builds, runs, "Build time (s)")
     generate_bars("large_benchmarks_runtime", workloads, runs, "Runtime (s)")
 
+    assert len(CORES) == 1
+    for backend, benchmarks in relative_to_one_baseline(builds[0], BASELINE).items():
+        for benchmark, val in benchmarks.items():
+            save_result(f"large_{backend.replace(' ', '_').replace(',', '_')}_{benchmark.replace(' (build)', '')}",
+                        f"{(val - 1)*100:.1f}%")
 
-def evaluate_crates():
-    if not crates_file().exists():
-        return
-    for project, variants in json.loads(crates_file().read_text()).items():
-        for variant, count in variants.items():
-            llvm = len(count["llvm"])
-            print(f"{project} with {variant}: {count['total'] - llvm} of {count['total']} crates compiled by TPDE, "
-                  f"{llvm} fell back to LLVM" + (f" ({', '.join(count['llvm'])})" if llvm else ""))
-            key = f"large:{project}:" + re.sub(r"[^\w.:+-]", "_", variant)
-            save_result(f"{key}:crates", count["total"])
-            save_result(f"{key}:tpde_crates", count["total"] - llvm)
-            save_result(f"{key}:llvm_crates", llvm)
-
-
-if __name__ == "__main__":
-    run_setup()
-    run(False, [])
-    evaluate()
