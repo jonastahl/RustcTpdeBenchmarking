@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from src.benchmarks import COMPILE_BENCH_ROOT, ROOT, BackendTask, COMPILE_ITERATIONS, DEV_PROFILE
-from src.config import HOST, TOOLCHAIN, BASELINE
+from src.config import HOST, TOOLCHAIN, BASELINE, LLVM_PASS_OPTIMIZATIONS
 from src.helper import TMP_DIR, run_task, print_table
 from src.runs import CompileTimeConfig
 
@@ -59,6 +59,17 @@ BACKENDS = {
         "opt": LLVM_OPT,
         "lto": LLVM_LTO,
         "obj": ["LLVM_module_codegen_emit_obj"],
+    },
+    **{
+        name: {
+            "flag": f"-Cpasses={LLVM_PASS_OPTIMIZATIONS[name][0]}",
+            "ir_crate": ["codegen_crate"],
+            "ir_module": ["codegen_module"],
+            "opt": LLVM_OPT,
+            "lto": LLVM_LTO,
+            "obj": ["LLVM_module_codegen_emit_obj"],
+        }
+        for name in ("inline", "inl+sroa+sccp+simplifycfg_min")
     },
     "TPDE": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE}",
