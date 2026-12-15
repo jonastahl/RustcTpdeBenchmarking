@@ -191,7 +191,7 @@ def run_self_profile(backend: BackendTask,
             shutil.rmtree(partial_dir, ignore_errors=True)
             shutil.rmtree(target_dir, ignore_errors=True)
 
-            rustflags = f"-Znext-solver=coherence {backend_config['flag']} -Zthreads={config.threads}"
+            rustflags = f"{backend_config['flag']} -Zthreads={config.threads}"
 
             output = run_task(description,
                      [

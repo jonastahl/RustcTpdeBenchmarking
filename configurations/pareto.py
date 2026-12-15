@@ -5,7 +5,7 @@ from src.runs import RunTime, BackendTime, settings_name
 BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote")
 
 CGUS = [16, 2, 1]
-CORES = [8, 2, 1]
+CORES = [8]
 
 def get_runs():
     for cgu in CGUS:
@@ -20,9 +20,32 @@ def evaluate(results):
     compiletimes = {(run.cgu, run.cores): result for run, result in zip(runs, results) if isinstance(run, BackendTime)}
     runtimes = {run.cgu: result for run, result in zip(runs, results) if isinstance(run, RunTime)}
 
+    baseline_name = "LLVM 16 CGUs"
     settings = [(cgu, cores) for cgu in CGUS for cores in CORES]
+    baseline_comp = compiletimes[(16, 8)]["LLVM"]
+    rel_comp = [
+        relative_to_one_baseline(
+            {
+                **compiletimes[(cgu, cores)],
+                baseline_name: baseline_comp,
+            },
+            baseline_name=baseline_name
+        )
+        for cgu, cores in settings
+    ]
+    baseline_run = runtimes[16]["LLVM"]
+    rel_run = [
+        relative_to_one_baseline(
+            {
+                **runtimes[cgu],
+                baseline_name: baseline_run,
+            },
+            baseline_name=baseline_name
+        )
+        for cgu, cores in settings
+    ]
     generate_scatter("pareto_scatter",
-                     [relative_to_one_baseline(compiletimes[(cgu, cores)]) for cgu, cores in settings],
-                     [relative_to_one_baseline(runtimes[cgu]) for cgu, _ in settings],
-                     [settings_name(cgu, cores, None) for cgu, cores in settings],
-                     "Backend compile time", "Runtime", "LLVM")
+                     rel_comp,
+                     rel_run,
+                     [settings_name(cgu, None, None) for cgu, cores in settings],
+                     "Backend compile time", "Runtime", baseline_name)
