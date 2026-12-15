@@ -3,6 +3,7 @@ import importlib
 import shutil
 
 import large_benchmarks
+from src import ir_stats
 from src.config import ROOT
 from src.helper import TMP_DIR
 from src.jobs import Jobs
@@ -17,6 +18,7 @@ def detect_configs():
     """
     return sorted(path.stem for path in CONFIG_DIR.glob("*.py") if not path.name.startswith("_"))
 
+SPECIAL_CONFIGS = ["large", "ir_stats"]
 
 def main():
     parser = argparse.ArgumentParser()
@@ -33,7 +35,7 @@ def main():
     args = parser.parse_args()
 
     available_configs = detect_configs()
-    available_configs.append("large")
+    available_configs.extend(SPECIAL_CONFIGS)
     unknown = set(args.configurations) - set(available_configs)
     if unknown:
         print(f"Available configurations: ")
@@ -41,8 +43,8 @@ def main():
 
     configurations = {name: importlib.import_module(f"configurations.{name}")
                       for name in args.configurations or available_configs
-                      if name != "large"}
-    print(f"Running configurations: {', '.join(configurations.keys())}")
+                      if name not in SPECIAL_CONFIGS}
+    print(f"Running configurations: {', '.join(args.configurations or configurations.keys())}")
 
     # compact all the runs together into jobs to avoid duplication
     runs = {name: list(configuration.get_runs()) for name, configuration in configurations.items()}
@@ -54,6 +56,8 @@ def main():
             jobs.run()
             if len(args.configurations) == 0 or "large" in args.configurations:
                 large_benchmarks.run(args.rerun, args.rerun_variants)
+            if "ir_stats" in args.configurations:
+                ir_stats.collect_ir_infos()
 
         results = jobs.results()
         for name, configuration in configurations.items():
@@ -61,6 +65,8 @@ def main():
             configuration.evaluate([run.extract_results(results) for run in runs[name]])
         if len(args.configurations) == 0 or "large" in args.configurations:
             large_benchmarks.evaluate()
+        if "ir_stats" in args.configurations:
+            ir_stats.evaluate_ir_infos()
     finally:
         # We clean tmp dir to keep the machine usable
         shutil.rmtree(TMP_DIR, ignore_errors=True)
