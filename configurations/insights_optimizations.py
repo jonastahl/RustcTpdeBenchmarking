@@ -8,22 +8,15 @@ BENCHMARKS = (
     "rt-arc-rc", "rt-bufreader", "rt-compression", "rt-fmt", "rt-hashmap", "rt-nbody", "rt-nes", "rt-parsing", "rt-svg",
     "rt-text-search")
 
-PHASES = {
-    "IR generation crate": "ir_gen_crate",
-    "IR generation modules": "ir_gen_modules",
-    "Optimization": "optimization",
-    "Obj generation": "obj_gen",
-    "Linking": "linking",
-    "Total cpu time": "total",
-}
+PHASE = "Optimization"
 
 
 def get_runs():
     yield SelfProfile(BENCHMARKS, BACKENDS, ir_size=True)
 
 def evaluate(results):
-    phases = [relative_to_one_baseline(self_perf_extract_phase(results[0], phase)) for phase in PHASES]
-    runs = [Wrapper(phase) for phase in PHASES]
+    phases = [relative_to_one_baseline(self_perf_extract_phase(results[0], PHASE))]
+    runs = [Wrapper("")]
 
-    # All phases together
     generate_heatmap("insights_optimizations_heatmap", phases, runs)
+

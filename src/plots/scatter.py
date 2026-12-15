@@ -67,7 +67,7 @@ def generate_scatter(plot_name, xs, ys, titles, x_label, y_label, baseline):
 
     fig, axes = panels(len(titles), width=4, height=3.4, sharex=False, sharey=False)
     print(f"{x_label} and {y_label.lower()} (geometric mean relative to {baseline}):")
-    for ax, title, x, y in zip(axes, titles, xs, ys):
+    for i, (ax, title, x, y) in enumerate(zip(axes, titles, xs, ys)):
         for name in names:
             if not x.get(name) or not y.get(name):
                 continue
@@ -99,7 +99,8 @@ def generate_scatter(plot_name, xs, ys, titles, x_label, y_label, baseline):
         if len(titles) > 1:
             ax.set_title(title, fontweight="normal")
         ax.set_xlabel(f"{x_label} relative to {baseline}")
-        ax.set_ylabel(f"{y_label} relative to {baseline}")
+        if i == 0:
+            ax.set_ylabel(f"{y_label} relative to {baseline}")
 
     # Every name once, also if it's missing in the first panel
     legend = {}
