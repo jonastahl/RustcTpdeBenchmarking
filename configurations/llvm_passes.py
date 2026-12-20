@@ -6,7 +6,7 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import save_result
 from src.runs import RunTime
 
-BACKENDS = ("LLVM", *LLVM_PASS_OPTIMIZATIONS, "LLVM O1")
+BACKENDS = ("LLVM", *LLVM_PASS_OPTIMIZATIONS, "IR-O1", "LLVM O1")
 
 def get_runs():
     return [
@@ -16,7 +16,8 @@ def get_runs():
 
 def evaluate(results):
     runs = list(get_runs())
-    generate_heatmap("llvm_passes_heatmap", map(relative_to_one_baseline, results), runs)
+    generate_heatmap("llvm_passes_heatmap", map(relative_to_one_baseline, results),
+                     runs, limits=(0.6, 1.2))
 
     results = results[0]
     for variant in BACKENDS[1:]:

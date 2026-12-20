@@ -43,20 +43,19 @@ LLVM_PASS_OPTIMIZATIONS = {
     "inl+sroa": ("cgscc(inline,function(sroa<modify-cfg>))", []),
     "inl+memcpyopt": ("cgscc(inline,function(memcpyopt))", [], ),
 
+    "inl+simplifycfg_min": (f"cgscc(inline,function({SIMPLIFYCFG_MIN}))", [],),
+
+    "inl+m2r+simplifycfg_min": (f"cgscc(inline,function(mem2reg,{SIMPLIFYCFG_MIN}))", [],),
+    "inl+sroa+simplifycfg_min": (f"cgscc(inline,function(sroa<modify-cfg>,{SIMPLIFYCFG_MIN}))", [],),
     "inl+sroa+instsimplify": ("cgscc(inline,function(sroa<modify-cfg>,instsimplify))", []),
-    "inl+sroa+sccp": ("cgscc(inline,function(sroa<modify-cfg>,sccp))", []),
 
     "inl+sroa+sccp+simplifycfg_min": (f"cgscc(inline,function(sroa<modify-cfg>,sccp,{SIMPLIFYCFG_MIN}))", [],),
     "inl+sroa+sccp+simplifycfg_o1": (f"cgscc(inline,function(sroa<modify-cfg>,sccp,{SIMPLIFYCFG_O1}))", []),
-
-    "inl+m2r+sccp+simplifycfg_min": (f"cgscc(inline,function(mem2reg,sccp,{SIMPLIFYCFG_MIN}))", [],),
-    "inl+sroa+instsimp+simplifycfg_min": (f"cgscc(inline,function(sroa<modify-cfg>,instsimplify,{SIMPLIFYCFG_MIN}))",
-                                          [],),
 }
 
 LLVM_PASS_BACKENDS = {
+    **LLVM_PASS_OPTIMIZATIONS,
     **LLVM_PASS_SECTIONS,
-    **LLVM_PASS_OPTIMIZATIONS
 }
 
 BACKENDS = {
