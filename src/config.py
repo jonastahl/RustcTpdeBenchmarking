@@ -58,6 +58,9 @@ LLVM_PASS_BACKENDS = {
     **LLVM_PASS_SECTIONS,
 }
 
+FAST_CODEGEN = ["-Cllvm-args=-fast-isel=true",
+                "-Cllvm-args=-optimize-regalloc=false", "-Cllvm-args=-regalloc=fast"]
+
 BACKENDS = {
     "Cranelift": ("rustc_cranelift.sh", []),
     "LLVM": ("rustc_llvm.sh", []),
@@ -67,6 +70,9 @@ BACKENDS = {
     "LLVM O1 noLTO": ("rustc_llvm.sh", ["opt-level=1", 'lto="off"']),
     "LLVM O2 noLTO": ("rustc_llvm.sh", ["opt-level=2", 'lto="off"']),
     "LLVM O3 noLTO": ("rustc_llvm.sh", ["opt-level=3", 'lto="off"']),
+    "LLVM O1 fast-codegen": ("rustc_llvm.sh", ["opt-level=1"], FAST_CODEGEN),
+    "LLVM O2 fast-codegen": ("rustc_llvm.sh", ["opt-level=2"], FAST_CODEGEN),
+    "LLVM O3 fast-codegen": ("rustc_llvm.sh", ["opt-level=3"], FAST_CODEGEN),
     "TPDE LLVM": ("rustc_llvm_tpde.sh", []),
     "TPDE": ("rustc_tpde.sh", []),
     "TPDE no-cache": ("rustc_tpde_no_cache.sh", []),

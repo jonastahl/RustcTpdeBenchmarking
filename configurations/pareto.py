@@ -11,6 +11,7 @@ BACKENDS = (
     "Cranelift", "TPDE LLVM",
     "TPDE", "TPDE inline", "TPDE inline,promote",
     "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
+    "LLVM O1 fast-codegen", "LLVM O2 fast-codegen",
 )
 
 CGUS = [16, 2, 1]
