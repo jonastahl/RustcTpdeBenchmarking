@@ -37,7 +37,6 @@ BACKEND_ORDER = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE 
                  "LLVM O1 fast-codegen", "LLVM O2 fast-codegen", "LLVM O3 fast-codegen"]
 
 BACKEND_COLORS = {
-    # Paul Tol's bright scheme for the most important backends
     "TPDE": "#CCBB44",
     "TPDE inline": "#228833",
     "TPDE inline,promote": "#4477AA",
@@ -53,6 +52,8 @@ BACKEND_COLORS = {
     "LLVM O1 fast-codegen": "#66CCEE",
     "LLVM O2 fast-codegen": "#EE6677",
     "LLVM O3 fast-codegen": "#000000",
+    "MIR2 IR-O1": "#CCBB44",
+    "MIR2 IR-O1 DAG+Greedy": "#228833",
     "TPDE MIR2": "#775500",
     "TPDE inline MIR2": "#44AA99",
     "TPDE inline,promote MIR2": "#332288",

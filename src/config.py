@@ -31,6 +31,9 @@ LLVM_PASS_SECTIONS = {
     "Greedy register": (None, ["-Cllvm-args=-optimize-regalloc", "-Cllvm-args=-regalloc=greedy"]),
     "DAG+Greedy": (None, ["-Cllvm-args=-fast-isel=false", "-Cllvm-args=-optimize-regalloc",
                                "-Cllvm-args=-regalloc=greedy"]),
+
+    "MIR2 IR-O1 DAG+Greedy": ("default<O1>", ["-Zmir-opt-level=2", "-Cllvm-args=-fast-isel=false",
+                                          "-Cllvm-args=-optimize-regalloc", "-Cllvm-args=-regalloc=greedy"]),
 }
 
 SIMPLIFYCFG_MIN = "simplifycfg<bonus-inst-threshold=0;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-arithmetic;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-hoist-loads-stores-with-cond-faulting;no-sink-common-insts;no-speculate-blocks;no-simplify-cond-branch;no-speculate-unpredictables>"
