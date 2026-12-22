@@ -5,7 +5,13 @@ from src.plots.helpers import ordered
 from src.plots.scatter import generate_pareto
 from src.runs import RunTime, BackendTime, settings_name
 
-BACKENDS = ("LLVM", "LLVM O1", "LLVM O2", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote",)
+BACKENDS = (
+    "LLVM", "LLVM O1", "LLVM O2",
+    "LLVM O1 noLTO", "LLVM O2 noLTO",
+    "Cranelift", "TPDE LLVM",
+    "TPDE", "TPDE inline", "TPDE inline,promote",
+    "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
+)
 
 CGUS = [16, 2, 1]
 CORES = 8

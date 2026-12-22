@@ -44,7 +44,7 @@ def save_result(key, value):
                 results[match[1]] = match[2]
     results[key] = (str(value)
                     .replace("-", "$-$")
-                    .replace("%", "\\%")
+                    .replace("%", "~\\%")
                     )
     config.SINGLE_RESULTS.write_text("".join(f"\\resultdef{{{key}}}{{{value}}}\n"
                                              for key, value in sorted(results.items())))
