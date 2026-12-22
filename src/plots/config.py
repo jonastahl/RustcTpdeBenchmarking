@@ -71,7 +71,7 @@ HEATMAP_CELL_FONTSIZE = 6
 HEATMAP_LINE = 0.5
 HEATMAP_RUN_LINE = 0.8
 # Name of the first row of the heatmaps, the average of each column
-AVERAGE_ROW = "Average"
+AVERAGE_ROW = "Geomean"
 
 ##### STYLE #####
 

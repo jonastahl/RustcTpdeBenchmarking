@@ -1,51 +1,40 @@
-from src.plots.data import relative_to_one_baseline
-from src.plots.scatter import generate_scatter
+from statistics import geometric_mean
+
+from src.plots.data import relative_to_one_baseline, filter_by_type, relative
+from src.plots.helpers import ordered
+from src.plots.scatter import generate_pareto
 from src.runs import RunTime, BackendTime, settings_name
 
-BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = ("LLVM", "LLVM O1", "LLVM O2", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote",)
 
 CGUS = [16, 2, 1]
-CORES = [8]
+CORES = 8
+BASELINE = "LLVM"
+
 
 def get_runs():
     for cgu in CGUS:
-        for cores in CORES:
-            yield BackendTime(BACKENDS, cgu=cgu, cores=cores, suite="runtime")
+        yield BackendTime(BACKENDS, cgu=cgu, cores=CORES, suite="runtime")
     for cgu in CGUS:
         yield RunTime(BACKENDS, cgu=cgu)
 
 
 def evaluate(results):
     runs = list(get_runs())
-    compiletimes = {(run.cgu, run.cores): result for run, result in zip(runs, results) if isinstance(run, BackendTime)}
-    runtimes = {run.cgu: result for run, result in zip(runs, results) if isinstance(run, RunTime)}
+    compiletimes = filter_by_type(results, runs, BackendTime)
+    runtimes = filter_by_type(results, runs, RunTime)
+    base_compile = compiletimes[0][BASELINE]
+    base_run = runtimes[0][BASELINE]
 
-    baseline_name = "LLVM 16 CGUs"
-    settings = [(cgu, cores) for cgu in CGUS for cores in CORES]
-    baseline_comp = compiletimes[(16, 8)]["LLVM"]
-    rel_comp = [
-        relative_to_one_baseline(
-            {
-                **compiletimes[(cgu, cores)],
-                baseline_name: baseline_comp,
-            },
-            baseline_name=baseline_name
-        )
-        for cgu, cores in settings
-    ]
-    baseline_run = runtimes[16]["LLVM"]
-    rel_run = [
-        relative_to_one_baseline(
-            {
-                **runtimes[cgu],
-                baseline_name: baseline_run,
-            },
-            baseline_name=baseline_name
-        )
-        for cgu, cores in settings
-    ]
-    generate_scatter("pareto_scatter",
-                     rel_comp,
-                     rel_run,
-                     [settings_name(cgu, None, None) for cgu, cores in settings],
-                     "Backend compile time", "Runtime", baseline_name)
+    points = {}
+    for cgu, compiletime, runtime in zip(CGUS, compiletimes, runtimes):
+        for backend in ordered(compiletime.keys() & runtime.keys()):
+            x = geometric_mean(relative(compiletime[backend], base_compile).values())
+            y = geometric_mean(relative(runtime[backend], base_run).values())
+            points[(settings_name(cgu, None, None), backend)] = ((x - 1) * 100, (y - 1) * 100)
+
+    generate_pareto("pareto_scatter",
+                    points,
+                    "Backend compile time", "Runtime",
+                    f"{BASELINE} {CGUS[0]} CGUs",
+                    zoom_exclude=("LLVM O1", "LLVM O2"))

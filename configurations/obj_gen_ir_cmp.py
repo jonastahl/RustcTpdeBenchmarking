@@ -1,9 +1,5 @@
-import statistics
-
-from src.plots.data import relative_to_one_baseline, self_perf_extract_phase, relative
-from src.plots.heatmap import generate_heatmap
-from src.plots.helpers import Wrapper, save_result
-from src.plots.scatter import generate_change_scatter
+from src.plots.data import relative_to_one_baseline, self_perf_extract_phase
+from src.plots.helpers import Wrapper
 from src.runs import SelfProfile
 
 BACKENDS = ("TPDE LLVM", "TPDE")
@@ -25,13 +21,15 @@ def evaluate(results):
     phases = [relative_to_one_baseline(self_perf_extract_phase(results[0], PHASE), baseline_name="TPDE LLVM")]
     runs = [Wrapper("")]
 
-    generate_heatmap("insights_obj_gen_ir_cmp_heatmap", phases, runs)
+    # TODO
 
-    obj_gen = self_perf_extract_phase(results[0], PHASE)
-    tpde, tpde_llvm =  obj_gen["TPDE"], obj_gen["TPDE LLVM"]
-    generate_change_scatter("insights_obj_gen_ir_cmp_scatter", tpde, tpde_llvm,
-                            "TPDE", "TPDE LLVM", "Object generation time")
-
-    mean = (statistics.geometric_mean(relative(tpde, tpde_llvm).values()) - 1) * 100
-    save_result("tpde_vs_tpde_llvm_mean", f"{mean:.1f}%")
+    # generate_heatmap("insights_obj_gen_ir_cmp_heatmap", phases, runs)
+    #
+    # obj_gen = self_perf_extract_phase(results[0], PHASE)
+    # tpde, tpde_llvm =  obj_gen["TPDE"], obj_gen["TPDE LLVM"]
+    # generate_change_scatter("insights_obj_gen_ir_cmp_scatter", tpde, tpde_llvm,
+    #                         "TPDE", "TPDE LLVM", "Object generation time")
+    #
+    # mean = (statistics.geometric_mean(relative(tpde, tpde_llvm).values()) - 1) * 100
+    # save_result("tpde_vs_tpde_llvm_mean", f"{mean:.1f}%")
 
