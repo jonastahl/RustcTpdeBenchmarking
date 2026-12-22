@@ -36,28 +36,29 @@ BACKEND_ORDER = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE 
                  "LLVM O1 noLTO", "LLVM O2 noLTO", "LLVM O3 noLTO"]
 
 BACKEND_COLORS = {
-    "LLVM": "#e34948",
-    "LLVM O1": "#2a78d6",
-    "LLVM O2": "#1baf7a",
-    "LLVM O3": "#eb6834",
-    "LLVM O1 noLTO": "#8fbdf2",
-    "LLVM O2 noLTO": "#82d9ba",
-    "LLVM O3 noLTO": "#f6ae8c",
-    "TPDE": "#eda100",
-    "TPDE inline": "#008300",
-    "TPDE inline 10": "#53c44d",
-    "TPDE inline 20": "#33a92f",
-    "TPDE inline 50": "#008300", # equals normal inline
-    "TPDE inline 100": "#006e00",
-    "TPDE inline 500": "#024f02",
-    "TPDE inline,promote": "#1e528a",
-    "TPDE MIR2": "#f5c95c",
-    "TPDE inline MIR2": "#7ccf73",
-    "TPDE inline,promote MIR2": "#6f9fd6",
-    "TPDE LLVM": "#6250d6",
-    "Cranelift": "#e87ba4",
+    # Paul Tol's bright scheme for the most important backends
+    "TPDE": "#CCBB44",
+    "TPDE inline": "#228833",
+    "TPDE inline,promote": "#4477AA",
+    "LLVM": "#EE6677",
+    "LLVM O1": "#AA3377",
+    "Cranelift": "#66CCEE",
+    "TPDE LLVM": "#000000",
+    "LLVM O2": "#6699CC",
+    "LLVM O3": "#662506",
+    "LLVM O1 noLTO": "#FFAABB",
+    "LLVM O2 noLTO": "#EE8026",
+    "LLVM O3 noLTO": "#444444",
+    "TPDE MIR2": "#775500",
+    "TPDE inline MIR2": "#44AA99",
+    "TPDE inline,promote MIR2": "#332288",
+    "TPDE inline 10": "#ACD39E",
+    "TPDE inline 20": "#5AAE61",
+    "TPDE inline 50": "#228833",  # equals normal inline
+    "TPDE inline 100": "#186024",
+    "TPDE inline 500": "#0A3313",
 }
-OTHER_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#6250d6", "#8a8984"]
+OTHER_COLORS = ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#AA3377"]
 
 ##### RATIO AXES #####
 

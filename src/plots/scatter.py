@@ -44,8 +44,8 @@ def generate_pareto(plot_name, points, x_label, y_label, baseline, zoom_exclude=
     draw(inset, [name for name in names if name not in zoom_exclude], 28, 6)
     inset.margins(0.1)
     inset.tick_params(labelsize=7)
-    inset.set_title(f"Without {' and '.join(name for name in zoom_exclude if name in names)}", fontsize=8,
-                    fontweight="normal")
+    inset.set_title("Without optimized LLVM", fontsize=8, fontweight="normal")
+    inset.set_in_layout(False)
     for spine in inset.spines.values():
         spine.set(visible=True, color=NEUTRAL, linewidth=0.8)
 
