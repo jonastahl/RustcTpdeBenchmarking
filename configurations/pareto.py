@@ -43,4 +43,4 @@ def evaluate(results):
                     points,
                     "Backend compile time", "Runtime",
                     f"{BASELINE} {CGUS[0]} CGUs",
-                    zoom_exclude=("LLVM O1", "LLVM O2"))
+                    zoom_exclude=("LLVM O1", "LLVM O2", "LLVM O1 noLTO", "LLVM O2 noLTO"))

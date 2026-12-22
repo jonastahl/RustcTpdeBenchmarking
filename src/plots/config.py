@@ -31,13 +31,18 @@ SEQUENTIAL = LinearSegmentedColormap.from_list("sequential", ["#f0efec", "#8a898
 BACKEND_ORDER = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote",
                  "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
                  "TPDE inline 10", "TPDE inline 20", "TPDE inline 50", "TPDE inline 100", "TPDE inline 500",
-                 *LLVM_PASS_BACKENDS, "LLVM O1", "LLVM O2", "LLVM O3", ]
+                 *LLVM_PASS_BACKENDS,
+                 "LLVM O1", "LLVM O2", "LLVM O3",
+                 "LLVM O1 noLTO", "LLVM O2 noLTO", "LLVM O3 noLTO"]
 
 BACKEND_COLORS = {
     "LLVM": "#e34948",
     "LLVM O1": "#2a78d6",
     "LLVM O2": "#1baf7a",
     "LLVM O3": "#eb6834",
+    "LLVM O1 noLTO": "#8fbdf2",
+    "LLVM O2 noLTO": "#82d9ba",
+    "LLVM O3 noLTO": "#f6ae8c",
     "TPDE": "#eda100",
     "TPDE inline": "#008300",
     "TPDE inline 10": "#53c44d",
