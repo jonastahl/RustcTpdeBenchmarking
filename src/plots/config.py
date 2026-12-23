@@ -28,7 +28,7 @@ DIVERGING = LinearSegmentedColormap.from_list("diverging", ["#2a78d6", "#f0efec"
 SEQUENTIAL = LinearSegmentedColormap.from_list("sequential", ["#f0efec", "#8a8984", "#3a3936"])
 
 # Order of the backends should always be the same
-BACKEND_ORDER = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote",
+BACKEND_ORDER = ["LLVM", "Cranelift", "TPDE-LLVM", "TPDE", "TPDE inline", "TPDE inline,promote",
                  "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
                  "TPDE inline 10", "TPDE inline 20", "TPDE inline 50", "TPDE inline 100", "TPDE inline 500",
                  *LLVM_PASS_BACKENDS,
@@ -43,7 +43,7 @@ BACKEND_COLORS = {
     "LLVM": "#EE6677",
     "LLVM O1": "#AA3377",
     "Cranelift": "#66CCEE",
-    "TPDE LLVM": "#000000",
+    "TPDE-LLVM": "#000000",
     "LLVM O2": "#6699CC",
     "LLVM O3": "#662506",
     "LLVM O1 noLTO": "#FFAABB",

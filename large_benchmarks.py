@@ -23,9 +23,9 @@ RESULTS_DIR = DEPS_DIR / "rustc-perf"
 TARGET_DIR = Path(TMP_DIR) / "large"
 SIGHTGLASS = DEPS_DIR / "sightglass" / "benchmarks"
 
-BACKEND_NAMES = ["LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote"]
+BACKEND_NAMES = ["LLVM", "Cranelift", "TPDE-LLVM", "TPDE", "TPDE inline", "TPDE inline,promote"]
 
-CRATE_COUNT_VARIANTS = ["TPDE", "TPDE LLVM"]
+CRATE_COUNT_VARIANTS = ["TPDE", "TPDE-LLVM"]
 BASELINE = "LLVM"
 BUILD_ITERATIONS = 3
 WORKLOAD_ITERATIONS = 3

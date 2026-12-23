@@ -3,7 +3,7 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import save_result
 from src.runs import CompileTime, BackendTime
 
-BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE")
+BACKENDS = ("LLVM", "Cranelift", "TPDE-LLVM", "TPDE")
 
 CORES = [8, 2, 1]
 

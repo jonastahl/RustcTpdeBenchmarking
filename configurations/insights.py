@@ -3,7 +3,7 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import Wrapper
 from src.runs import SelfProfile, BackendTime
 
-BACKENDS = ("LLVM", "TPDE LLVM", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = ("LLVM", "TPDE-LLVM", "Cranelift", "TPDE", "TPDE inline", "TPDE inline,promote")
 BENCHMARKS = (
     "bitmaps-3.2.1", "deeply-nested-multi", "derive-stress", "enum-stress", "html5ever-0.31.0",
     "hyper-1.6.0", "issue-46449", "issue-88862", "libc-0.2.172", "many-assoc-items", "regex-automata-0.4.8",

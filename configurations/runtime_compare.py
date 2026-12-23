@@ -2,7 +2,7 @@ from src.plots.data import relative_to_one_baseline
 from src.plots.heatmap import generate_heatmap
 from src.runs import RunTime
 
-BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = ("LLVM", "Cranelift", "TPDE-LLVM", "TPDE", "TPDE inline", "TPDE inline,promote")
 
 
 CGUS = [16]

@@ -76,7 +76,7 @@ BACKENDS = {
     "LLVM O1 fast-codegen": ("rustc_llvm.sh", ["opt-level=1"], FAST_CODEGEN),
     "LLVM O2 fast-codegen": ("rustc_llvm.sh", ["opt-level=2"], FAST_CODEGEN),
     "LLVM O3 fast-codegen": ("rustc_llvm.sh", ["opt-level=3"], FAST_CODEGEN),
-    "TPDE LLVM": ("rustc_llvm_tpde.sh", []),
+    "TPDE-LLVM": ("rustc_llvm_tpde.sh", []),
     "TPDE": ("rustc_tpde.sh", []),
     "TPDE no-cache": ("rustc_tpde_no_cache.sh", []),
     "TPDE inline": ("rustc_tpde_inline.sh", []),

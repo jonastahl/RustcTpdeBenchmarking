@@ -2,7 +2,7 @@ from src.plots.data import filter_by_type, relative_to_one_baseline
 from src.plots.heatmap import generate_heatmap
 from src.runs import BackendTime
 
-BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE")
+BACKENDS = ("LLVM", "Cranelift", "TPDE-LLVM", "TPDE")
 
 CORES = [8, 2, 1]
 

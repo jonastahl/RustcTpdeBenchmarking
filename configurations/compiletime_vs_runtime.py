@@ -3,7 +3,7 @@ from src.plots.data import compile_runtime_runs, relative_to_baseline, relative_
 from src.plots.heatmap import generate_heatmap
 from src.runs import RunTime, BackendTime
 
-BACKENDS = ("LLVM", "Cranelift", "TPDE LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "inline", "inl+sroa+simplifycfg_min")
+BACKENDS = ("LLVM", "Cranelift", "TPDE-LLVM", "TPDE", "TPDE inline", "TPDE inline,promote", "inline", "inl+sroa+simplifycfg_min")
 
 CGUS = [16]
 

@@ -8,7 +8,7 @@ from src.runs import RunTime, BackendTime, settings_name
 BACKENDS = (
     "LLVM", "LLVM O1", "LLVM O2",
     "LLVM O1 noLTO", "LLVM O2 noLTO",
-    "Cranelift", "TPDE LLVM",
+    "Cranelift", "TPDE-LLVM",
     "TPDE", "TPDE inline", "TPDE inline,promote",
     "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
     "LLVM O1 fast-codegen", "LLVM O2 fast-codegen",

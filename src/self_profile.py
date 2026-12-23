@@ -142,7 +142,7 @@ BACKENDS = {
         }
         for cost in [10, 20, 50, 100, 500]
     },
-    "TPDE LLVM": {
+    "TPDE-LLVM": {
         "flag": f"-Zllvm-tpde",
         "ir_crate": ["codegen_crate"],
         "ir_module": ["codegen_module"],
