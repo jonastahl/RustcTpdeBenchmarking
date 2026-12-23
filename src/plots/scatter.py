@@ -60,9 +60,4 @@ def generate_pareto(plot_name, points, x_label, y_label, baseline, zoom_exclude=
         if text.get_text() in ("Backend", "CGUs"):
             text.set_position((-25, 0))
 
-    # White area behind zoom
-    fig.canvas.draw()
-    box = inset.get_tightbbox().padded(4 * fig.dpi / 72).transformed(ax.transAxes.inverted())
-    ax.add_patch(plt.Rectangle((box.x0, box.y0), 1 - box.x0, 1 - box.y0, transform=ax.transAxes,
-                               facecolor=SURFACE, edgecolor="none", zorder=9, clip_on=False))
     save(fig, plot_name)

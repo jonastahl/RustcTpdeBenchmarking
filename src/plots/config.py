@@ -52,6 +52,7 @@ BACKEND_COLORS = {
     "LLVM O1 fast-codegen": "#66CCEE",
     "LLVM O2 fast-codegen": "#EE6677",
     "LLVM O3 fast-codegen": "#000000",
+    "IR-O1": "#EE8026",
     "MIR2 IR-O1": "#CCBB44",
     "MIR2 IR-O1 DAG+Greedy": "#228833",
     "TPDE MIR2": "#775500",

@@ -1,6 +1,6 @@
 from statistics import geometric_mean
 
-from src.plots.data import relative_to_one_baseline, filter_by_type, relative
+from src.plots.data import filter_by_type, relative
 from src.plots.helpers import ordered
 from src.plots.scatter import generate_pareto
 from src.runs import RunTime, BackendTime, settings_name
@@ -13,6 +13,7 @@ BACKENDS = (
     "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
     "LLVM O1 fast-codegen", "LLVM O2 fast-codegen",
     "MIR2 IR-O1", "MIR2 IR-O1 DAG+Greedy",
+    "IR-O1"
 )
 
 CGUS = [16, 2, 1]
@@ -41,8 +42,16 @@ def evaluate(results):
             y = geometric_mean(relative(runtime[backend], base_run).values())
             points[(settings_name(cgu, None, None), backend)] = ((x - 1) * 100, (y - 1) * 100)
 
+    ZOOM_EXCLUDE = (
+        "LLVM O1", "LLVM O2",
+        "LLVM O1 noLTO", "LLVM O2 noLTO",
+        "LLVM O1 fast-codegen", "LLVM O2 fast-codegen",
+        "MIR2 IR-O1", "MIR2 IR-O1 DAG+Greedy",
+        "IR-O1"
+    )
+
     generate_pareto("pareto_scatter",
                     points,
                     "Backend compile time", "Runtime",
                     f"{BASELINE} {CGUS[0]} CGUs",
-                    zoom_exclude=("LLVM O1", "LLVM O2", "LLVM O1 noLTO", "LLVM O2 noLTO"))
+                    zoom_exclude=ZOOM_EXCLUDE)
