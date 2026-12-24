@@ -66,6 +66,18 @@ BACKEND_COLORS = {
 }
 OTHER_COLORS = ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#AA3377"]
 
+PHASE_COLORS = {
+    "Optimization": "#EE6677",
+    "Prepass": "#AA3377",
+    "Analysis": "#CCBB44",
+    "ISel": "#77AADD",
+    "RegAlloc": "#004488",
+    "Encoding": "#99DDFF",
+    "CodeGen": "#4477AA",
+    "LLVM fallback": "#444444",
+    "Misc": "#BBBBBB",
+}
+
 ##### RATIO AXES #####
 
 # Ratio axes that span more than a factor of WIDE_RANGE get these ticks, evenly spread on the log scale

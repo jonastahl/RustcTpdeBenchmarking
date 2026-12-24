@@ -21,6 +21,32 @@ LLVM_OPT = ["LLVM_module_optimize"]
 LLVM_LTO = ["LLVM_thin_lto_global_analysis", "LLVM_thin_lto_optimize"]
 LINK = ["link"]
 
+# Phases of the object generation as in the TPDE paper plus the optimizations, by the events that measure them. Whatever
+# they don't cover is misc, mostly symbols, globals, writing the object file and the overhead of the measurement.
+# The *_ns are recorded as artifact sizes by RustcTpde, as an event per function is too expensive
+MISC = "Misc"
+OBJ_PHASES_TPDE = {
+    "Optimization": ["TPDE_module_optimize"],
+    "Prepass": ["tpde_preparation_ns"],
+    "Analysis": ["tpde_analysis_ns"],
+    "CodeGen": ["tpde_codegen_ns"],
+}
+# From LLVM's time trace, OptModule is the codegen pipeline of LLVM for the modules TPDE-LLVM can't compile
+OBJ_PHASES_TPDE_LLVM = {
+    "Optimization": LLVM_OPT,
+    "Prepass": ["TPDE_Prepass"],
+    "Analysis": ["TPDE_Analysis"],
+    "CodeGen": ["TPDE_CodeGen"],
+    "LLVM fallback": ["OptModule"],
+}
+OBJ_PHASES_CRANELIFT = {
+    "Optimization": ["Remove unreachable blocks", "Remove constant phi-nodes"],
+    "Analysis": ["Control flow graph", "Dominator tree"],
+    "ISel": ["VCode lowering"],
+    "RegAlloc": ["Register allocation"],
+    "Encoding": ["VCode emission"],  # includes its finalization
+}
+
 BACKEND_TPDE = ROOT / "deps/RustcTpde/target/release/librustc_codegen_tpde.so"
 BACKEND_TPDE_NO_CACHE = ROOT / "deps/RustcTpde/target-no-cache/release/librustc_codegen_tpde.so"
 
@@ -150,6 +176,16 @@ BACKENDS = {
         "lto": LLVM_LTO,
         "obj": ["LLVM_module_codegen_emit_obj"],
     },
+    # The self-profile has no phases of TPDE-LLVM, only LLVM's time trace. Separate as the trace makes it slower
+    "TPDE-LLVM traced": {
+        "flag": f"-Zllvm-tpde",
+        "time_trace": True,
+        "ir_crate": ["codegen_crate"],
+        "ir_module": ["codegen_module"],
+        "opt": LLVM_OPT,
+        "lto": LLVM_LTO,
+        "obj": ["LLVM_module_codegen_emit_obj"],
+    },
     "Cranelift": {
         "flag": "-Zcodegen-backend=cranelift",
         "ir_crate": ["codegen_crate"],
@@ -159,6 +195,22 @@ BACKENDS = {
         "obj": ["compile functions", "compile assembly", "write object file"],
     },
 }
+
+def object_phases(backend, content):
+    """{phase: seconds} of the object generation with the optimizations, None if the profile has no phases"""
+    config, artifacts = BACKENDS[backend], content["artifacts"]
+    if backend == "Cranelift":
+        phases, total = OBJ_PHASES_CRANELIFT, config["obj"]  # its optimizations are part of compile functions
+    elif backend.startswith("TPDE") and "tpde_codegen_ns" in artifacts:
+        phases, total = OBJ_PHASES_TPDE, [*config["opt"], *config["obj"]]
+    elif "TPDE_CodeGen" in content["times"]:
+        phases, total = OBJ_PHASES_TPDE_LLVM, [*config["opt"], *config["obj"]]
+    else:
+        return None
+    seconds = {**content["times"], **{name: ns * 1e-9 for name, ns in artifacts.items() if name.endswith("_ns")}}
+    phase = lambda events: sum(seconds.get(event, 0.0) for event in events)
+    times = {name: phase(events) for name, events in phases.items()}
+    return {**times, MISC: max(phase(total) - sum(times.values()), 0.0)}
 
 SUMMARY_FILE = "summary.json"
 IR_SIZE_FILE = "ir_bytes.json"
@@ -199,7 +251,8 @@ def run_self_profile(backend: BackendTask,
                          "env", f"RUSTFLAGS={rustflags}",
                          *[f"{variable}={value}" for variable, value in backend_config.get("env", {}).items()],
                          *cargo_build(benchmark, target_dir, profile_settings(backend_config, config),
-                                      [f"-Zself-profile={partial_dir}"]),
+                                      [f"-Zself-profile={partial_dir}",
+                                       *(["-Zllvm-time-trace"] if backend_config.get("time_trace") else [])]),
                      ],
                      cwd=bench_dir,
                      allow_failure=True)
@@ -211,7 +264,7 @@ def run_self_profile(backend: BackendTask,
                 print(f"Skipping <{description}>: no self-profiles, probably a proc-macro crate")
                 shutil.rmtree(prof_dir, ignore_errors=True)
                 break
-            build_summary(description, partial_dir)
+            build_summary(description, partial_dir, time_trace_totals(target_dir))
             partial_dir.rename(iteration_dir)
             drop_raw_profiles(iteration_dir)
         shutil.rmtree(target_dir, ignore_errors=True)
@@ -248,7 +301,16 @@ def cargo_build(benchmark, target_dir, profile, rustc_args=()):
 def find_profiles(folder):
     return [profile for profile in folder.glob("*.mm_profdata") if not profile.name.startswith("___-")]
 
-def build_summary(description, folder):
+def time_trace_totals(target_dir):
+    """{event: seconds} of LLVM's time trace, summed up over all threads"""
+    totals = defaultdict(float)
+    for file in target_dir.rglob("*.llvm_timings.json"):
+        for event in json.loads(file.read_text())["traceEvents"]:
+            if event["name"].startswith("Total "):
+                totals[event["name"].removeprefix("Total ")] += event["dur"] * 1e-6
+    return totals
+
+def build_summary(description, folder, trace):
     file = folder / SUMMARY_FILE
     if file.exists():
         return json.loads(file.read_text())
@@ -268,6 +330,7 @@ def build_summary(description, folder):
             times[event] += time
         for name, size in profile_artifacts.items():
             artifacts[name] += size
+    times.update(trace)
     summary = {"profiles": sorted(names), "total": total, "times": dict(times), "artifacts": dict(artifacts)}
     file.write_text(json.dumps(summary))
     return summary
@@ -344,6 +407,7 @@ def self_profile_results(config: CompileTimeConfig,
     {
         benchmark: {
             "phases": { backend: { phase: [samples] }},
+            "obj_phases": { backend: { phase: [samples] }},
             "ir_size": { backend: int }
         }
     }"""
@@ -354,7 +418,7 @@ def self_profile_results(config: CompileTimeConfig,
 
         for benchmark in benchmarks:
             prof_dir = profile_dir(benchmark, backend, config)
-            results.setdefault(benchmark, {"phases": {}, "ir_size": {}})
+            results.setdefault(benchmark, {"phases": {}, "obj_phases": {}, "ir_size": {}})
 
             phases = {
                 HEADER_IR_crate: [],
@@ -381,6 +445,8 @@ def self_profile_results(config: CompileTimeConfig,
                 phases[HEADER_LTO].append(phase(backend_config["lto"]))
                 phases[HEADER_OBJ].append(phase(backend_config["obj"]))
                 phases[HEADER_LINK].append(phase(LINK))
+                for name, seconds in (object_phases(backend, content) or {}).items():
+                    results[benchmark]["obj_phases"].setdefault(backend, {}).setdefault(name, []).append(seconds)
 
                 if ir_size and "TPDE" in backend and "LLVM" not in backend:
                     results[benchmark]["ir_size"][backend] = content["artifacts"].get("tpde_ir_bytes", 0) or None

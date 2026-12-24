@@ -140,6 +140,7 @@ class SelfProfile(CompileTimeConfig):
     """Self-profile crates of compile time benchmarks split up by different phases and can measure the size of the IR
 
     Results: {benchmark: {"phases": {backend: {phase: [samples]}},
+                          "obj_phases": {backend: {phase of the object generation: [samples]}},
                           "ir_size": {IR_SIZE_LLVM: bytes or None, IR_SIZE_TPDE: bytes or None} or None}}"""
     benchmarks: tuple[str, ...]
     backends: tuple[str, ...]
@@ -168,9 +169,10 @@ class SelfProfile(CompileTimeConfig):
     def extract_results(self, results):
         selected = {}
         for benchmark in self.benchmarks:
-            data = results["self_profile"][self.key].get(benchmark, {"phases": {}, "ir_size": {}})
+            data = results["self_profile"][self.key].get(benchmark, {"phases": {}, "obj_phases": {}, "ir_size": {}})
             selected[benchmark] = {
                 "phases": {name: data["phases"][name] for name in self.backends if name in data["phases"]},
+                "obj_phases": {name: data["obj_phases"][name] for name in self.backends if name in data["obj_phases"]},
                 "ir_size": data["ir_size"] if self.ir_size else None,
             }
         return selected
