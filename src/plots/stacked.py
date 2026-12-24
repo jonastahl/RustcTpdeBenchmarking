@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+from matplotlib import ticker
 
 from src.plots.config import PHASE_COLORS, SURFACE
 from src.plots.helpers import save
@@ -20,6 +21,7 @@ def generate_phases(plot_name, times, baseline, x_label):
     ax.set_xlim(0, max(1, *left.values()))
     ax.grid(False, axis="y")
     ax.grid(True, axis="x")
+    ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda x, pos: f"{x:g} ms"))
     ax.tick_params(axis="y", length=0)
     ax.set_xlabel(x_label)
     fig.legend(loc="outside upper center", ncols=5, fontsize=8)

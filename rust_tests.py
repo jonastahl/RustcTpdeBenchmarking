@@ -63,4 +63,4 @@ for test in sorted(tpde - llvm):
     else:
         skipped += 1
 
-print(f"Failed tests: {count}, skipped: {skipped}")
+print(f"Failed tests: {count}, skipped: {skipped}, llvm-failed: {len(llvm)}")
