@@ -26,11 +26,10 @@ def evaluate(results):
                 times[backend][phase] = times[backend].get(phase, 0.0) + statistics.median(samples)
 
     times = {backend.removesuffix(" traced"): phases for backend, phases in times.items()}
-    baseline = sum(times[BASELINE].values())
     for backend, phases in times.items():
         total = sum(phases.values())
-        for name, value in {**{phase: seconds / total for phase, seconds in phases.items()},
-                            "total": total / baseline}.items():
-            save_result(f"obj_phase_{backend}_{name}".replace(" ", "_").replace(",", "_"), f"{value * 100:.0f}%")
+        for name, value in {**{phase: seconds for phase, seconds in phases.items()},
+                            "total": total}.items():
+            save_result(f"ripgrep_obj_phase_{backend}_{name}".replace(" ", "_").replace(",", "_"), f"{value * 1000:.1f}~ms")
     generate_phases("obj_gen_phases_ripgrep", times, BASELINE, f"Optimization and object generation time relative to {BASELINE}")
 
