@@ -338,11 +338,14 @@ def evaluate():
             workloads.append(workload_times)
             runs.append(Wrapper(name))
     generate_heatmap("large_benchmarks_heatmap", [relative_to_one_baseline(table, BASELINE) for table in tables], runs)
-    generate_bars("large_benchmarks_compiletime", builds, runs, "Build time (s)")
-    generate_bars("large_benchmarks_runtime", workloads, runs, "Runtime (s)")
 
     assert len(CORES) == 1
-    for backend, benchmarks in relative_to_one_baseline(builds[0], BASELINE).items():
+    relative_builds = relative_to_one_baseline(builds[0], BASELINE)
+    generate_bars("large_benchmarks_compiletime", relative_builds, f"Build time relative to {BASELINE} O0")
+    generate_bars("large_benchmarks_runtime", relative_to_one_baseline(workloads[0], BASELINE),
+                  f"Runtime relative to {BASELINE} O0")
+
+    for backend, benchmarks in relative_builds.items():
         for benchmark, val in benchmarks.items():
             save_result(f"large_{backend.replace(' ', '_').replace(',', '_')}_{benchmark.replace(' (build)', '')}",
                         f"{(val - 1)*100:.1f}%")

@@ -1,41 +1,30 @@
-import statistics
-
+import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-from src.plots.config import BACKEND_COLORS, NEUTRAL
-from src.plots.helpers import ordered, panels, save
+from src.plots.config import BACKEND_COLORS, NEUTRAL, TEXT_SECONDARY
+from src.plots.helpers import ordered, save
 
 
-def generate_bars(plot_name, results, runs, y_label):
-    """Absolute times: a panel per benchmark (the scales differ a lot between them), a group of bars per run and a bar
-    per backend in it, the median of its samples. results are the samples of every run ({backend: {benchmark:
-    [seconds]}}), runs name them."""
-    results, runs = list(results), list(runs)
-    benchmarks = list(dict.fromkeys(benchmark for result in results for series in result.values()
-                                    for benchmark in series))
+def generate_bars(plot_name, results, y_label):
+    benchmarks = list(dict.fromkeys(benchmark for series in results.values() for benchmark in series))
     if not benchmarks:
         print(f"Bars {plot_name}: no results, skipped")
         return
-    backends = ordered({backend for result in results for backend in result})
-    run_names = [run.display_name() for run in runs]
-    width = 0.8 / len(backends)
+    backends = ordered(results)
+    positions = np.arange(len(benchmarks))
+    width = 0.75 / len(backends)
 
-    fig, axes = panels(len(benchmarks), width=4, height=3, sharex=False, sharey=False)
-    for ax, benchmark in zip(axes, benchmarks):
-        for index, backend in enumerate(backends):
-            medians = [statistics.median(result[backend][benchmark])
-                       if benchmark in result.get(backend, {}) else np.nan for result in results]
-            ax.bar(np.arange(len(runs)) + (index - (len(backends) - 1) / 2) * width, medians, width,
-                   color=BACKEND_COLORS.get(backend, NEUTRAL), label=backend, zorder=3)
-        ax.set_title(benchmark, fontweight="normal")
-        ax.set_ylabel(y_label)
-        # The runs only if there are several
-        ax.set_xticks(np.arange(len(runs)), run_names if len(runs) > 1 else [""] * len(runs))
-
-    # Every backend once, also if it's missing in the first panel
-    legend = {}
-    for ax in axes:
-        for handle, label in zip(*ax.get_legend_handles_labels()):
-            legend.setdefault(label, handle)
-    fig.legend(legend.values(), legend.keys(), loc="outside right upper")
+    fig, ax = plt.subplots(figsize=(max(5, 1.3 * len(benchmarks) + 1.5), 3.4), layout="constrained")
+    for index, backend in enumerate(backends):
+        changes = [(results[backend].get(benchmark, np.nan) - 1) * 100 for benchmark in benchmarks]
+        ax.bar(positions + (index - (len(backends) - 1) / 2) * width, changes, width * 0.7,
+               color=BACKEND_COLORS.get(backend, NEUTRAL), label=backend, zorder=3)
+    ax.axhline(0, color=TEXT_SECONDARY, linewidth=1, zorder=4)
+    ax.set_xticks(positions, [benchmark.replace(": ", "\n") for benchmark in benchmarks])
+    ax.tick_params(axis="x", length=0)
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 2.5, 5, 10]))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:+g}%" if value else "0%"))
+    ax.set_ylabel(y_label)
+    fig.legend(loc="outside right upper")
     save(fig, plot_name)
