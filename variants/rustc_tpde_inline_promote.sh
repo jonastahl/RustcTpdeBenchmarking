@@ -1,7 +1,7 @@
 #!/bin/bash
 # The TPDE backend with its optimizations enabled through -Cllvm-args (the backend ignores the opt-level)
 
-SCRIPT_DIR=$(dirname "$(realpath "$0")")
+SCRIPT_DIR="${0%/*}"
 BACKEND_PATH="${SCRIPT_DIR}/../deps/RustcTpde/target/release/librustc_codegen_tpde.so"
 
 exec rustc \
