@@ -203,7 +203,7 @@ def object_phases(backend, content):
         phases, total = OBJ_PHASES_CRANELIFT, config["obj"]  # its optimizations are part of compile functions
     elif backend.startswith("Zunder") and "tpde_codegen_ns" in artifacts:
         phases, total = OBJ_PHASES_TPDE, [*config["opt"], *config["obj"]]
-    elif "TPDE_CodeGen" in content["times"]:
+    elif backend == "TPDE-LLVM traced":
         phases, total = OBJ_PHASES_TPDE_LLVM, [*config["opt"], *config["obj"]]
     else:
         return None

@@ -1,34 +1,50 @@
 import statistics
 
-from src.plots.data import relative_to_one_baseline, self_perf_extract_phase, filter_by_type
-from src.plots.heatmap import generate_heatmap
-from src.plots.helpers import Wrapper, save_result
+from src.plots.data import filter_by_type
+from src.plots.helpers import save_result
+from src.plots.stacked import generate_grouped_phases
 from src.runs import SelfProfile, SelectionDAGFallbacks
+from src.self_profile import HEADER_OBJ, HEADER_OPT
 from src.seldag import fallback_share
 
-BACKENDS = ("LLVM", "TPDE-LLVM", "Zunder", "Cranelift")
+BASELINE = "LLVM"
+PHASES_BACKENDS = ("Cranelift", "TPDE-LLVM traced", "Zunder")
 BENCHMARKS = ("cranelift-codegen-0.119.0", "coercions", "ctfe-stress-5", "include-blob", "large-workspace", "ripgrep-14.1.1", "tt-muncher")
 
-PHASE = "Obj generation"
 
 def get_runs():
-    yield SelfProfile(BENCHMARKS, BACKENDS)
+    yield SelfProfile(BENCHMARKS, (BASELINE, *PHASES_BACKENDS))
     yield SelectionDAGFallbacks()
 
 
 def evaluate(results):
-    phases = [relative_to_one_baseline(self_perf_extract_phase(results[0], PHASE))]
-    runs = [Wrapper("")]
-
     isel, = filter_by_type(results, get_runs(), SelectionDAGFallbacks)
-    fallbacks = {benchmark: share for benchmark, counts in isel.items() if
-                 (share := fallback_share(counts)) is not None}
+    for benchmark, counts in isel.items():
+        if (share := fallback_share(counts)) is not None:
+            save_result(f"seldag_fallback_{benchmark}", f"{(100*share):.1f}%")
 
-    generate_heatmap("insights_obj_gen_heatmap", phases, runs,
-                     extra=[fallbacks] if fallbacks else None, extra_title="",
-                     extra_labels=["SelectionDAG fallback"])
-
-    for benchmark, share in fallbacks.items():
-        save_result(f"seldag_fallback_{benchmark}", f"{(100*share):.1f}%")
+    evaluate_phases(results[0])
 
 
+def evaluate_phases(results):
+    times = {}
+    baseline = {}
+    for benchmark in BENCHMARKS:
+        phases = results[benchmark]["obj_phases"]
+        times[benchmark] = {backend.removesuffix(" traced"): {phase: statistics.median(samples)
+                                                              for phase, samples in phases[backend].items()}
+                            for backend in PHASES_BACKENDS if backend in phases}
+        if missing := [backend for backend in PHASES_BACKENDS if backend not in phases]:
+            print(f"No phases for {benchmark}: {', '.join(missing)}")
+        if llvm := results[benchmark]["phases"].get(BASELINE):
+            baseline[benchmark] = statistics.median(map(sum, zip(llvm[HEADER_OPT], llvm[HEADER_OBJ])))
+            save_result(f"obj_phase_{benchmark}_{BASELINE}_total", f"{baseline[benchmark] * 1000:.1f}~ms")
+
+    for benchmark, backends in times.items():
+        for backend, phases in backends.items():
+            for name, seconds in {**phases, "total": sum(phases.values())}.items():
+                save_result(f"obj_phase_{benchmark}_{backend}_{name}".replace(" ", "_"), f"{seconds * 1000:.1f}~ms")
+
+    generate_grouped_phases("obj_gen_phases", times,
+                            "Optimization and object generation time relative to the slowest backend shown",
+                            BASELINE, baseline)
