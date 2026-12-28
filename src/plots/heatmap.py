@@ -22,7 +22,7 @@ HEADER_LINE = 1.4 * (HEATMAP_FONTSIZE + 1)
 
 
 def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, limits=None, row_groups=None,
-                     shared_runs=(), extra_labels=None):
+                     shared_runs=(), extra_labels=None, geomean=True):
     """extra: shares (0 to 1) as {benchmark: share} shown right of the heatmap under extra_title, a column per run
     or, with extra_labels, a column per label"""
     results, runs = list(results), list(runs)
@@ -48,7 +48,8 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
     shared = [column for column in columns if column[0] in shared_runs]
     if shared:
         average[shared] = table[shared].groupby(group).mean().mean()
-    table = pd.concat([average.to_frame(AVERAGE_ROW).T, table])
+    if geomean:
+        table = pd.concat([average.to_frame(AVERAGE_ROW).T, table])
 
     # The groups with several rows as (first row, number of rows), the average is row 0. Their cells in the shared
     # runs are merged into one.
@@ -102,7 +103,8 @@ def generate_heatmap(plot_name, results, runs, extra=None, extra_title=None, lim
                           "ticks": [math.log(tick) for tick in ticks]})
     label_columns(ax, [backend for _, backend in columns])
     ax.tick_params(axis="y", labelsize=HEATMAP_FONTSIZE, length=0)
-    ax.get_yticklabels()[0].set_fontweight("bold")
+    if geomean:
+        ax.get_yticklabels()[0].set_fontweight("bold")
     cbar_ax.tick_params(labelsize=HEATMAP_FONTSIZE)
     merge_cells(ax, table, merged, spans, marked)
     if marked:
