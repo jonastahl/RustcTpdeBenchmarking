@@ -15,7 +15,7 @@ def generate_bars(plot_name, results, y_label):
     positions = np.arange(len(benchmarks))
     width = 0.75 / len(backends)
 
-    fig, ax = plt.subplots(figsize=(max(5, 1.3 * len(benchmarks) + 1.5), 3.4), layout="constrained")
+    fig, ax = plt.subplots(figsize=(max(5, 1.3 * len(benchmarks) + 1.5), 1.5), layout="constrained")
     for index, backend in enumerate(backends):
         changes = [(results[backend].get(benchmark, np.nan) - 1) * 100 for benchmark in benchmarks]
         ax.bar(positions + (index - (len(backends) - 1) / 2) * width, changes, width * 0.7,

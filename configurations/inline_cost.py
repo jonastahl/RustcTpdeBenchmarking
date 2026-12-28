@@ -3,9 +3,9 @@ from src.plots.data import compile_runtime_runs, relative_to_one_baseline, self_
 from src.plots.heatmap import generate_heatmap
 from src.runs import RunTime, SelfProfile
 
-BACKENDS = ("TPDE", "TPDE inline 10", "TPDE inline 20", "TPDE inline 50", "TPDE inline 100", "TPDE inline 500")
+BACKENDS = ("Zunder", "Zunder inline 10", "Zunder inline 20", "Zunder inline 50", "Zunder inline 100", "Zunder inline 500")
 
-BASELINE = "TPDE"
+BASELINE = "Zunder"
 
 
 def get_runs():

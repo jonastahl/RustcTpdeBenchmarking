@@ -3,7 +3,7 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import Wrapper
 from src.runs import SelfProfile
 
-BACKENDS = ("LLVM", "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = ("LLVM", "Zunder", "Zunder inline", "Zunder inline,promote")
 BENCHMARKS = (
     "rt-arc-rc", "rt-bufreader", "rt-compression", "rt-fmt", "rt-hashmap", "rt-nbody", "rt-nes", "rt-parsing", "rt-svg",
     "rt-text-search")

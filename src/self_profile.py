@@ -97,7 +97,7 @@ BACKENDS = {
         }
         for name in ("inline", "inl+sroa+sccp+simplifycfg_min")
     },
-    "TPDE": {
+    "Zunder": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE}",
         "ir_crate": ["codegen_crate"],
         "ir_module": ["codegen_module"],
@@ -105,7 +105,7 @@ BACKENDS = {
         "lto": [],
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
-    "TPDE no-cache": {
+    "Zunder no-cache": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE_NO_CACHE}",
         "ir_crate": ["codegen_crate"],
         "ir_module": ["codegen_module"],
@@ -113,7 +113,7 @@ BACKENDS = {
         "lto": [],
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
-    "TPDE inline": {
+    "Zunder inline": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE} -Cllvm-args=inline=yes",
         "ir_crate": ["codegen_crate"],
         "ir_module": ["codegen_module"],
@@ -121,7 +121,7 @@ BACKENDS = {
         "lto": [],
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
-    "TPDE inline,promote": {
+    "Zunder inline,promote": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE} -Cllvm-args=inline=yes -Cllvm-args=promote=yes",
         "ir_crate": ["codegen_crate"],
         "ir_module": ["codegen_module"],
@@ -129,7 +129,7 @@ BACKENDS = {
         "lto": [],
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
-    "TPDE MIR2": {
+    "Zunder MIR2": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE}",
         "opt_level": 2,
         "ir_crate": ["codegen_crate"],
@@ -138,7 +138,7 @@ BACKENDS = {
         "lto": [],
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
-    "TPDE inline MIR2": {
+    "Zunder inline MIR2": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE} -Cllvm-args=inline=yes",
         "opt_level": 2,
         "ir_crate": ["codegen_crate"],
@@ -147,7 +147,7 @@ BACKENDS = {
         "lto": [],
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
-    "TPDE inline,promote MIR2": {
+    "Zunder inline,promote MIR2": {
         "flag": f"-Zcodegen-backend={BACKEND_TPDE} -Cllvm-args=inline=yes -Cllvm-args=promote=yes",
         "opt_level": 2,
         "ir_crate": ["codegen_crate"],
@@ -157,7 +157,7 @@ BACKENDS = {
         "obj": ["TPDE_module_codegen_emit_obj"],
     },
     **{
-        f"TPDE inline {cost}": {
+        f"Zunder inline {cost}": {
             "flag": f"-Zcodegen-backend={BACKEND_TPDE} -Cllvm-args=inline=yes",
             "env": {"TPDE_INLINE_COST": str(cost)},
             "ir_crate": ["codegen_crate"],
@@ -201,7 +201,7 @@ def object_phases(backend, content):
     config, artifacts = BACKENDS[backend], content["artifacts"]
     if backend == "Cranelift":
         phases, total = OBJ_PHASES_CRANELIFT, config["obj"]  # its optimizations are part of compile functions
-    elif backend.startswith("TPDE") and "tpde_codegen_ns" in artifacts:
+    elif backend.startswith("Zunder") and "tpde_codegen_ns" in artifacts:
         phases, total = OBJ_PHASES_TPDE, [*config["opt"], *config["obj"]]
     elif "TPDE_CodeGen" in content["times"]:
         phases, total = OBJ_PHASES_TPDE_LLVM, [*config["opt"], *config["obj"]]
@@ -448,7 +448,7 @@ def self_profile_results(config: CompileTimeConfig,
                 for name, seconds in (object_phases(backend, content) or {}).items():
                     results[benchmark]["obj_phases"].setdefault(backend, {}).setdefault(name, []).append(seconds)
 
-                if ir_size and "TPDE" in backend and "LLVM" not in backend:
+                if ir_size and "Zunder" in backend and "LLVM" not in backend:
                     results[benchmark]["ir_size"][backend] = content["artifacts"].get("tpde_ir_bytes", 0) or None
             if not phases[HEADER_TOTAL]:
                 continue

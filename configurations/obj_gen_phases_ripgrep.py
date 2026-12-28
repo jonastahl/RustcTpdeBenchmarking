@@ -6,7 +6,7 @@ from src.runs import SelfProfile
 
 BASELINE = "Cranelift"
 TPDE_LLVM = "TPDE-LLVM traced"
-BACKENDS = (BASELINE, TPDE_LLVM, "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = (BASELINE, TPDE_LLVM, "Zunder", "Zunder inline", "Zunder inline,promote")
 BENCHMARKS = ("ripgrep-14.1.1", )
 
 

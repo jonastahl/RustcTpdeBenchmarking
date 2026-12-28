@@ -5,7 +5,7 @@ from src.plots.data import relative
 from src.plots.heatmap import generate_heatmap
 from src.runs import CompileTime
 
-BACKEND = ("LLVM", "TPDE")
+BACKEND = ("LLVM", "Zunder")
 
 FRONTEND_THREADS = [8, 2, 1]
 CORES = [32, 8, 2]

@@ -20,7 +20,7 @@ IR_DATA = "ir_data.jsonl"
 
 
 def collect_ir_infos():
-    backend_config = BACKENDS["TPDE inline,promote"]
+    backend_config = BACKENDS["Zunder inline,promote"]
     rustflags = backend_config['flag']
 
     for benchmark in BENCHMARKS:

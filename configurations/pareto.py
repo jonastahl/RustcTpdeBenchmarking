@@ -9,8 +9,8 @@ BACKENDS = (
     "LLVM", "LLVM O1", "LLVM O2",
     # "LLVM O1 noLTO", "LLVM O2 noLTO",
     "Cranelift", "TPDE-LLVM",
-    "TPDE", "TPDE inline", "TPDE inline,promote",
-    # "TPDE MIR2", "TPDE inline MIR2", "TPDE inline,promote MIR2",
+    "Zunder", "Zunder inline", "Zunder inline,promote",
+    # "Zunder MIR2", "Zunder inline MIR2", "Zunder inline,promote MIR2",
     # "LLVM O1 fast-codegen", "LLVM O2 fast-codegen",
     # "MIR2 IR-O1", "MIR2 IR-O1 DAG+Greedy",
     "IR-O1"

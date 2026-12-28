@@ -3,7 +3,7 @@ from src.plots.heatmap import generate_heatmap
 from src.plots.helpers import Wrapper
 from src.runs import BackendTime
 
-BACKENDS = ("LLVM", "LLVM O1", "TPDE", "TPDE inline", "TPDE inline,promote")
+BACKENDS = ("LLVM", "LLVM O1", "Zunder", "Zunder inline", "Zunder inline,promote")
 
 CORES = [32, 2, 1]
 
