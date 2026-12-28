@@ -1,5 +1,6 @@
 import json
 import shutil
+import statistics
 import subprocess
 import time
 import tomllib
@@ -347,6 +348,11 @@ def evaluate():
     generate_bars("large_benchmarks_compiletime", relative_builds, f"Build time relative to {BASELINE} O0")
     generate_bars("large_benchmarks_runtime", relative_to_one_baseline(workloads[0], BASELINE),
                   f"Runtime relative to {BASELINE} O0")
+
+    for backend, benchmarks in builds[0].items():
+        for benchmark, val in benchmarks.items():
+            save_result(f"large_{backend.replace(' ', '_').replace(',', '_')}_{benchmark.replace(' (build)', '')}_abs",
+                        f"{statistics.median(val)*1000:.1f} ms")
 
     for backend, benchmarks in relative_builds.items():
         for benchmark, val in benchmarks.items():
