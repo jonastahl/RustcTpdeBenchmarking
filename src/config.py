@@ -98,13 +98,12 @@ EX_COMPILE_TESTS = [
     # duplicates
     "bitmaps-3.2.1-new-solver", "clap_derive-4.5.32", "deeply-nested-multi-new-solver",
     "html5ever-0.31.0-new-solver", "ripgrep-14.1.1-nll",
-    "serde-1.0.219-new-solver", "serde-1.0.219-nll", "serde_derive-1.0.219", "syn-2.0.101-new-solver",
     # sort out everything with stdev > 10% of runtime -> ~ <10ms
     "await-call-tree", "externs", "helloworld", "next-solver-stress", "token-stream-stress", "unify-linearly",
     "wf-projection-stress-65510", "wg-grammar",
     # heavy frontend, backend is mainly monomorphisation and MIR cleanup dominated
     "deep-vector", "derive-stress", "diesel-2.2.10", "enum-stress", "libc-0.2.172", "many-assoc-items", "nalgebra-0.33.0",
-    "projection-caching", "tuple-stress", "typenum-1.18.0", "unused-warnings"
+    "projection-caching", "serde", "tuple-stress", "typenum-1.18.0", "unused-warnings", "ucd"
 ]
 EX_RUNTIME_TESTS = [
     # asm
