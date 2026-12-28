@@ -155,7 +155,10 @@ PROJECTS = [
     Project(
         name="turso",
         binary="tursodb",
-        cargo_args=["-p", "turso_cli"],
+        # Otherwise turso sets some crates on opt-level 3
+        cargo_args=["-p", "turso_cli",
+                    *[f"--config=profile.dev.package.{package}.opt-level=0"
+                      for package in ("turso_macros", "syn", "proc-macro2", "quote", "similar")]],
         # TPDE some intrinsics, we can prevent them with those configs
         # REPORT_STABLE: we trick it into thinking it's not on NIGHTLY
         # -> then it doesn't compile an abort which no longer exists in the current nightly version
