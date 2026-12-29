@@ -40,11 +40,24 @@ def evaluate_phases(results):
             baseline[benchmark] = statistics.median(map(sum, zip(llvm[HEADER_OPT], llvm[HEADER_OBJ])))
             save_result(f"obj_phase_{benchmark}_{BASELINE}_total", f"{baseline[benchmark] * 1000:.1f}~ms")
 
-    for benchmark, backends in times.items():
-        for backend, phases in backends.items():
-            for name, seconds in {**phases, "total": sum(phases.values())}.items():
-                save_result(f"obj_phase_{benchmark}_{backend}_{name}".replace(" ", "_"), f"{seconds * 1000:.1f}~ms")
-
     generate_grouped_phases("obj_gen_phases", times,
                             "Optimization and object generation time relative to the slowest backend shown",
                             BASELINE, baseline)
+
+    for benchmark, backends in results.items():
+        backends = backends["phases"]
+        baseline = backends[BASELINE]
+        baseline_total = statistics.median(map(sum, zip(baseline[HEADER_OPT], baseline[HEADER_OBJ])))
+        baseline_obj_gen = statistics.median(baseline[HEADER_OBJ])
+
+        for backend, phases in backends.items():
+            if backend is BASELINE:
+                continue
+            backend = backend.replace(' traced', '')
+            total = statistics.median(map(sum, zip(phases[HEADER_OPT], phases[HEADER_OBJ])))
+            obj_gen = statistics.median(phases[HEADER_OBJ])
+
+            save_result(f"obj_phase_{benchmark}_{backend}_obj".replace(" ", "_"),
+                        f"{(obj_gen / baseline_obj_gen - 1) * 100:.1f}%")
+            save_result(f"obj_phase_{benchmark}_{backend}_total".replace(" ", "_"),
+                        f"{(total / baseline_total - 1) * 100:.1f}%")
