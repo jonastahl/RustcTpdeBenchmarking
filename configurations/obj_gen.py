@@ -44,6 +44,11 @@ def evaluate_phases(results):
                             "Optimization and object generation time relative to the slowest backend shown",
                             BASELINE, baseline)
 
+    for benchmark, backends in times.items():
+        for backend, phases in backends.items():
+            for name, seconds in {**phases, "total": sum(phases.values())}.items():
+                save_result(f"obj_phase_{benchmark}_{backend}_{name}".replace(" ", "_"), f"{seconds * 1000:.1f}~ms")
+
     for benchmark, backends in results.items():
         backends = backends["phases"]
         baseline = backends[BASELINE]
