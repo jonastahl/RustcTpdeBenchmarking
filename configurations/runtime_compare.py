@@ -20,4 +20,4 @@ def evaluate(results):
     generate_heatmap("runtime_compare_heatmap", map(relative_to_one_baseline, results), runs)
 
     generate_bar_matrix("runtime_compare_bars", relative_to_one_baseline(results[0]),
-                        "Runtime relative to LLVM O0 (log scale)")
+                        "Speedup over LLVM O0")

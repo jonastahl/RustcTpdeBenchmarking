@@ -5,7 +5,14 @@ import numpy as np
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 from src.plots.config import BACKEND_COLORS, NEUTRAL, TEXT_SECONDARY
-from src.plots.helpers import ordered, ratio_axis, save
+from src.plots.helpers import ordered, save
+
+SPEEDUP_FORMAT = FuncFormatter(lambda speedup, _: f"{speedup:g}\u00d7")
+
+
+def draw_speedup(ax, x, ratio, width, backend):
+    # From the baseline (1) up if it's faster, down if it's slower. The ratio is the time relative to the baseline
+    ax.bar(x, 1 / ratio - 1, width, bottom=1, color=BACKEND_COLORS.get(backend, NEUTRAL), label=backend, zorder=3)
 
 
 def generate_bars(plot_name, results, y_label):
@@ -19,15 +26,14 @@ def generate_bars(plot_name, results, y_label):
 
     fig, ax = plt.subplots(figsize=(max(5, 1.3 * len(benchmarks) + 1.5), 1.5), layout="constrained")
     for index, backend in enumerate(backends):
-        changes = [(results[backend].get(benchmark, np.nan) - 1) * 100 for benchmark in benchmarks]
-        ax.bar(positions + (index - (len(backends) - 1) / 2) * width, changes, width * 0.7,
-               color=BACKEND_COLORS.get(backend, NEUTRAL), label=backend, zorder=3)
-    ax.axhline(0, color=TEXT_SECONDARY, linewidth=1, zorder=4)
+        ratios = np.array([results[backend].get(benchmark, np.nan) for benchmark in benchmarks])
+        draw_speedup(ax, positions + (index - (len(backends) - 1) / 2) * width, ratios, width * 0.7, backend)
+    ax.axhline(1, color=TEXT_SECONDARY, linewidth=1, zorder=4)
     ax.set_xticks(positions, [benchmark.replace(": ", "\n") for benchmark in benchmarks])
     ax.tick_params(axis="x", length=0)
     ax.yaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 2.5, 5, 10]))
-    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:+g}%" if value else "0%"))
-    ax.set_ylabel(y_label)
+    ax.yaxis.set_major_formatter(SPEEDUP_FORMAT)
+    ax.set_ylabel(y_label, fontsize=8)  # the figure is too low for the default size
     fig.legend(loc="outside right upper")
     save(fig, plot_name)
 
@@ -47,14 +53,14 @@ def generate_bar_matrix(plot_name, results, y_label, cols=6):
         ax.remove()
     for ax, benchmark in zip(axes, benchmarks):
         for position, backend in enumerate(backends):
-            # From the baseline (1) up or down to the ratio
-            ax.bar(position, results[backend].get(benchmark, np.nan) - 1, 0.7, bottom=1,
-                   color=BACKEND_COLORS.get(backend, NEUTRAL), label=backend, zorder=3)
+            draw_speedup(ax, position, results[backend].get(benchmark, np.nan), 0.7, backend)
         ax.axhline(1, color=TEXT_SECONDARY, linewidth=0.8, zorder=4)
         ax.set_title(benchmark, fontsize=7, fontweight="normal", pad=3)
         ax.set_xticks([])
         ax.tick_params(axis="y", labelsize=7)
-    ratio_axis(axes[0])  # shared by all panels
+    axes[0].set_ylim(bottom=0)
+    axes[0].yaxis.set_major_locator(MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10]))
+    axes[0].yaxis.set_major_formatter(SPEEDUP_FORMAT)
     fig.supylabel(y_label, fontsize=8)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=len(backends), fontsize=8,
                handlelength=1.2, columnspacing=1.2)

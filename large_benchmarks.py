@@ -345,9 +345,9 @@ def evaluate():
 
     assert len(CORES) == 1
     relative_builds = relative_to_one_baseline(builds[0], BASELINE)
-    generate_bars("large_benchmarks_compiletime", relative_builds, f"Build time relative to {BASELINE} O0")
+    generate_bars("large_benchmarks_compiletime", relative_builds, f"Speedup over\n{BASELINE} O0")
     generate_bars("large_benchmarks_runtime", relative_to_one_baseline(workloads[0], BASELINE),
-                  f"Runtime relative to {BASELINE} O0")
+                  f"Speedup over\n{BASELINE} O0")
 
     for backend, benchmarks in builds[0].items():
         for benchmark, val in benchmarks.items():
